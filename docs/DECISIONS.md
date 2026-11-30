@@ -2060,3 +2060,9 @@ jetzt hilf mir mal hier und die KI dann wirklich was ändern kann am Workout.“
   in ChatGPT/Claude/Gemini), „Rolle und Über mich anpassen“ im ⋮.
 - **Bilder:** Fotos gehen nicht mit. Text und Bild zusammen in einer Zwischenablage nimmt die Ziel-App in der Regel nur
   halb an (meist nur den Text); das bleibt eine spätere Option über das Teilen-Menü.
+- **Gegencheck (Sonnet, 30.11.) behoben:** Eine früher eingerichtete Chat-Verbindung synchronisiert bei ausgeblendeter KI
+  nichts mehr (`ChatFeature(active = aiFeatures)` hängt sich nicht an Datenänderungen). Ein Guthaben-Rücksprung-Link
+  wird verworfen statt als Import geöffnet. „Eigene Frage“ leer → Kopieren/Teilen aus, Hinweis darunter. „Fortschritt“
+  ist so formuliert, dass es auch für ein einzelnes Training passt. Die Vorschau besteht aus einem Text pro Abschnitt
+  (lange Zeiträume). Bewusst so gelassen: Eine leere Rolle bedeutet „Standardtext“ (eine Rolle ganz ohne Text bringt im
+  Prompt nichts; wer sie nicht will, löscht sie nach dem Einfügen).

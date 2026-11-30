@@ -240,7 +240,7 @@ class AppDependencies(
     /** "Fill in with AI" for custom exercises: same access, provider and model as the coach. */
     val exerciseAutofill = ExerciseAutofill(coach.ai)
     /** KI-Chat-Verbindung (Claude, ChatGPT, Gemini): sync, inbox, notes. The coach memory goes along as memory/coach. */
-    val chat: ChatFeature = ChatFeature(fuel, data, store, kv, data.scope, clock, memory = { coach.memoryText })
+    val chat: ChatFeature = ChatFeature(fuel, data, store, kv, data.scope, clock, memory = { coach.memoryText }, active = aiFeatures)
     /** Coach chat in the Coach tab (own key or Fuel, demo without access). */
     val coachChat: app.overfit.coach.CoachChatService = app.overfit.ui.coach.createCoachChat(store, data, coach, chat, today, clock, running = { workout.state.value.workout })
     /** Next chat the Coach tab opens (CoachChatRoute, automatic review after a training). */
@@ -572,9 +572,10 @@ fun OverfitApp(deps: AppDependencies) {
             LaunchedEffect(incoming, state.onboardingDone) {
                 val link = incoming
                 // Back from the web purchase page (overfit://guthaben): credit screen, which reloads the balance.
-                if (link != null && state.onboardingDone && deps.aiFeatures && app.overfit.fuel.isCreditReturnLink(link)) {
+                if (link != null && state.onboardingDone && app.overfit.fuel.isCreditReturnLink(link)) {
                     deps.inbox.consume()
-                    nav.navigate(FuelRoute) { launchSingleTop = true }
+                    // Without the in-app AI there is no credit screen: the link is dropped, not opened as an import.
+                    if (deps.aiFeatures) nav.navigate(FuelRoute) { launchSingleTop = true }
                     return@LaunchedEffect
                 }
                 if (incoming != null && state.onboardingDone &&

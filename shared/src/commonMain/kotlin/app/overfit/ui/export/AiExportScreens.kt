@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -104,9 +103,12 @@ fun AiExportScreen(
     val role = settings.role ?: s.defaultRole
     val taskText = if (task == ExportTask.CUSTOM) custom else s.task(task)
 
+    // An own question that is still empty: nothing to copy yet (a prompt without its question is useless).
+    val missingQuestion = task == ExportTask.CUSTOM && custom.isBlank()
     val built = remember(data, period, taskText, role, person, language, today) {
         data?.let { d -> build(d, trainingId, period, taskText, role, person, language, today, s) }
     }
+    val ready = built != null && !missingQuestion
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { delay(3000); copied = false } }
     val haptics = rememberHaptics()
@@ -118,19 +120,19 @@ fun AiExportScreen(
                 LocalStrings.current.back, onBack,
                 menu = listOf(MenuItem(s.editTexts, onClick = onEditTexts)),
             ) {
-                HeaderIconButton(Icon.Share, s.share, { built?.let { onShare(it.text) } })
+                HeaderIconButton(Icon.Share, s.share, { if (ready) built?.let { onShare(it.text) } })
             }
         },
         footer = {
             PrimaryButton(
                 if (copied) s.copied else s.copy,
                 onClick = {
-                    val text = built?.text ?: return@PrimaryButton
+                    val text = built?.text?.takeIf { ready } ?: return@PrimaryButton
                     onCopy(text)
                     haptics.confirm()
                     copied = true
                 },
-                enabled = built != null,
+                enabled = ready,
                 icon = if (copied) Icon.Check else null,
                 modifier = Modifier.fillMaxWidth().testTag("ai:copy-button"),
             )
@@ -158,23 +160,27 @@ fun AiExportScreen(
                     s.customPlaceholder,
                     Modifier.testTag("ai:custom"),
                 )
+                Reveal(missingQuestion) { Hint(s.customMissing) }
             }
         }
 
         SectionTitle(s.previewTitle)
         Swap(built == null, Modifier.fillMaxWidth()) { loading ->
             if (loading) {
-                Spacer(Modifier.fillMaxWidth().heightIn(min = 160.dp).background(Theme.colors.surface, RoundedCornerShape(16.dp)))
+                Spacer(Modifier.fillMaxWidth().heightIn(min = 160.dp).background(Theme.colors.surface, app.overfit.ui.components.PanelShape))
             } else {
-                Text(
-                    built?.text.orEmpty(),
+                // One text per section: three months are tens of thousands of characters, and one giant text node
+                // lays out slowly (and can exceed the maximum drawing height).
+                Column(
                     Modifier
                         .fillMaxWidth()
-                        .background(Theme.colors.surface, RoundedCornerShape(16.dp))
+                        .background(Theme.colors.surface, app.overfit.ui.components.PanelShape)
                         .padding(Space.m)
                         .testTag("ai:preview"),
-                    style = Theme.type.caption,
-                )
+                    verticalArrangement = Arrangement.spacedBy(Space.m),
+                ) {
+                    previewBlocks(built?.text.orEmpty()).forEach { Text(it, style = Theme.type.caption) }
+                }
             }
         }
         Hint(built?.let { s.stats(it.text.length, it.trainings) } ?: " ")
@@ -183,6 +189,9 @@ fun AiExportScreen(
 }
 
 private class Built(val text: String, val trainings: Int)
+
+/** The prompt split at its blank lines (sections and trainings); together they show exactly the copied text. */
+private fun previewBlocks(text: String): List<String> = text.trimEnd().split("\n\n")
 
 private fun build(
     d: AiExportData,

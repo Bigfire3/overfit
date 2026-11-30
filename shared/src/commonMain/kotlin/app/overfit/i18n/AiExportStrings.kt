@@ -21,6 +21,7 @@ data class AiExportStrings(
     val taskTitle: String,
     val taskLabel: (ExportTask) -> String,
     val customPlaceholder: String,
+    val customMissing: String,
     val previewTitle: String,
     /** "6.240 Zeichen · 11 Trainings" under the preview. */
     val stats: (chars: Int, trainings: Int) -> String,
@@ -40,8 +41,6 @@ data class AiExportStrings(
     val aboutTitle: String,
     val aboutHint: String,
     val resetRole: String,
-    val saved: String,
-    val save: String,
     // --- Finish flow ---
     val finishCard: String,
     val finishHint: String,
@@ -110,6 +109,7 @@ val AiExportGerman = AiExportStrings(
         }
     },
     customPlaceholder = "Deine Frage an die KI",
+    customMissing = "Schreib deine Frage, dann kannst du kopieren.",
     previewTitle = "Das wird kopiert",
     stats = { chars, trainings ->
         val n = formatThousands(chars, '.')
@@ -130,8 +130,6 @@ val AiExportGerman = AiExportStrings(
     aboutTitle = "Über mich",
     aboutHint = "Name, Alter und Körpergewicht kommen aus deinem Profil und dem Kalender. Hier ergänzt du, was ein Trainer noch wissen will.",
     resetRole = "Standardtext",
-    saved = "Gespeichert",
-    save = "Speichern",
     finishCard = "Für KI kopieren",
     finishHint = "Speichert das Training und öffnet es als Prompt für ChatGPT, Claude oder Gemini.",
     defaultRole = "Du bist mein persönlicher Fitness-Coach. Du kennst dich mit Krafttraining, progressiver Überlastung, " +
@@ -141,7 +139,7 @@ val AiExportGerman = AiExportStrings(
         when (it) {
             ExportTask.REVIEW -> "Werte mein letztes Training aus: Was lief gut, was nicht? Vergleiche mit den Trainings davor " +
                 "und mit meinem Plan. Sag mir konkret, was ich beim nächsten Mal anders machen soll (Gewichte, Sätze, Wiederholungen)."
-            ExportTask.PROGRESS -> "Analysiere meine Trainings im Zeitraum oben:\n" +
+            ExportTask.PROGRESS -> "Analysiere meine Trainings oben:\n" +
                 "1. Wo komme ich voran, wo stagniere oder verschlechtere ich mich?\n" +
                 "2. Passen Volumen und Häufigkeit pro Muskelgruppe zu meinem Ziel?\n" +
                 "3. Was soll ich in den nächsten Wochen konkret ändern?"
@@ -224,6 +222,7 @@ val AiExportEnglish = AiExportStrings(
         }
     },
     customPlaceholder = "Your question for the AI",
+    customMissing = "Write your question, then you can copy.",
     previewTitle = "This gets copied",
     stats = { chars, trainings ->
         val n = formatThousands(chars, ',')
@@ -244,8 +243,6 @@ val AiExportEnglish = AiExportStrings(
     aboutTitle = "About me",
     aboutHint = "Name, age and body weight come from your profile and the calendar. Add here what a trainer would also want to know.",
     resetRole = "Default text",
-    saved = "Saved",
-    save = "Save",
     finishCard = "Copy for AI",
     finishHint = "Saves the training and opens it as a prompt for ChatGPT, Claude or Gemini.",
     defaultRole = "You are my personal fitness coach. You know strength training, progressive overload, training volume " +
@@ -255,7 +252,7 @@ val AiExportEnglish = AiExportStrings(
         when (it) {
             ExportTask.REVIEW -> "Review my last training: what went well, what didn't? Compare it with the trainings before " +
                 "and with my plan. Tell me specifically what to do differently next time (weights, sets, reps)."
-            ExportTask.PROGRESS -> "Analyse my trainings in the period above:\n" +
+            ExportTask.PROGRESS -> "Analyse my trainings above:\n" +
                 "1. Where am I progressing, where do I stall or get worse?\n" +
                 "2. Do volume and frequency per muscle group fit my goal?\n" +
                 "3. What should I change in the coming weeks, specifically?"
