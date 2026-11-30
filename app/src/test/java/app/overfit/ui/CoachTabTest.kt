@@ -113,6 +113,7 @@ class CoachTabTest {
             share = NoopPlatformShare(),
             today = { LocalDate(2026, 11, 3) },
             coachTransport = { fake },
+            aiFeatures = true,
         )
         compose.setContent { OverfitApp(deps) }
         compose.waitForTrainingTab()

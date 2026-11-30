@@ -134,6 +134,8 @@ class ExerciseViewModel(
     val indexVersion: StateFlow<List<ExerciseSearch.Indexed>> = _index.asStateFlow()
 
     val aiAvailable: Boolean get() = autofill?.available == true
+    /** False while the in-app AI is hidden: no coach icon in the form. */
+    val autofillOffered: Boolean get() = autofill != null
 
     sealed interface AutofillState {
         data object Idle : AutofillState
@@ -449,7 +451,7 @@ fun CustomExerciseScreen(
         scroll = true,
         // The one way into the AI here too: the coach icon (no "Fill in with AI" row any more, Fabian 8.11.).
         // The form rises from the bottom as a layer of its own (ScreenMotion): it closes with ✕.
-        header = { BackHeader(t.back, onBack, coach = { coachSheet = true }, icon = Icon.Close) },
+        header = { BackHeader(t.back, onBack, coach = if (viewModel.autofillOffered) ({ coachSheet = true }) else null, icon = Icon.Close) },
         footer = {
             PrimaryButton(t.save, {
                 val input = CustomExerciseInput(

@@ -110,6 +110,7 @@ class ServerModelNamesTest {
         val deps = AppDependencies(
             store, Providers(HttpClient(engine), kv) { fuel.service() }, data, versionName = "0.1.test",
             share = NoopPlatformShare(), today = { LocalDate(2026, 11, 7) }, fuel = fuel, kv = kv,
+            aiFeatures = true,
         )
         compose.setContent { OverfitApp(deps) }
         compose.waitForTrainingTab()

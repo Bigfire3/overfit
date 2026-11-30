@@ -154,6 +154,7 @@ class UiUniformTest {
         val deps = AppDependencies(
             store, Providers(HttpClient(MockEngine { respond("{}") })), data, versionName = "0.1.test", share = NoopPlatformShare(),
             today = { realToday() }, haptics = RecordingHaptics(), restAlerts = RecordingRestAlerts(), kv = kv,
+            aiFeatures = true,
         )
         compose.setContent { OverfitApp(deps) }
         compose.waitForTrainingTab()

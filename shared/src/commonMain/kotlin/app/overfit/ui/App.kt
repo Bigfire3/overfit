@@ -227,6 +227,12 @@ class AppDependencies(
     val distribution: app.overfit.fuel.Distribution = app.overfit.fuel.Distribution.Sideload,
     /** The Coach story moves on by itself after a few seconds (tests switch it off). */
     val coachStoryAutoAdvance: Boolean = true,
+    /**
+     * The in-app AI: Coach tab, coach icon in headers, coach card after a training, credit, own key, AI chat
+     * connections. Hidden since 30.11. (Fabian: "keine KI-API-Anbindung, sondern nur kopieren"): the code stays and
+     * comes back with true (tests of those features switch it on). Off, "Für KI kopieren" takes its places.
+     */
+    val aiFeatures: Boolean = false,
 ) {
     val fuelSession = FuelSession(fuel)
     /** The AI coach: requests, queue, reviews, memory. Runs in the app scope. */
@@ -234,7 +240,7 @@ class AppDependencies(
     /** "Fill in with AI" for custom exercises: same access, provider and model as the coach. */
     val exerciseAutofill = ExerciseAutofill(coach.ai)
     /** KI-Chat-Verbindung (Claude, ChatGPT, Gemini): sync, inbox, notes. The coach memory goes along as memory/coach. */
-    val chat: ChatFeature = ChatFeature(fuel, data, store, kv, data.scope, clock, memory = { coach.memoryText })
+    val chat: ChatFeature = ChatFeature(fuel, data, store, kv, data.scope, clock, memory = { coach.memoryText }, active = aiFeatures)
     /** Coach chat in the Coach tab (own key or Fuel, demo without access). */
     val coachChat: app.overfit.coach.CoachChatService = app.overfit.ui.coach.createCoachChat(store, data, coach, chat, today, clock, running = { workout.state.value.workout })
     /** Next chat the Coach tab opens (CoachChatRoute, automatic review after a training). */
@@ -371,7 +377,12 @@ class AppDependencies(
 
     init {
         // Coach: one card at the end of the finish flow; it only opens the chat (no automatic review any more).
-        finishCoachSection = { id, onReview -> CoachFinishSection(coachChatEnv, id, onReview) }
+        finishCoachSection = if (aiFeatures) {
+            { id, onReview -> CoachFinishSection(coachChatEnv, id, onReview) }
+        } else {
+            { _, onReview -> app.overfit.ui.export.AiExportFinishSection(store.state.value.language, onReview) }
+        }
+        backupContributors += data.aiExportPrefs.backup()
         backupContributors += CoachBackup(coach, data.coachChatPrefs)
         backupContributors += app.overfit.ui.coach.CoachChatBackup(coachChat)
         coachChat.recover()
@@ -408,6 +419,10 @@ class AppDependencies(
 @Serializable data object SettingsRoute
 @Serializable data object ConnectRoute
 @Serializable data object AiCoachRoute
+/** "Für KI kopieren": [trainingId] empty = the last weeks; [period] = an [app.overfit.export.ExportPeriod] name or empty. */
+@Serializable data class AiExportRoute(val trainingId: String = "", val period: String = "")
+/** "Rolle und Über mich" of the copied prompt. */
+@Serializable data object AiPromptTextsRoute
 @Serializable data class ChatProviderRoute(val provider: String)
 @Serializable data object ChatInboxRoute
 @Serializable data object ChatNotesRoute
@@ -479,6 +494,11 @@ enum class Tab(val route: Any, val icon: Icon, val label: (Strings) -> String) {
     PROFILE(SettingsRoute, Icon.Profile, { it.navProfile });
 
     val routeClass: KClass<*> get() = route::class
+
+    companion object {
+        /** The tabs in the bar: without the in-app AI there is no Coach tab. */
+        fun visible(ai: Boolean): List<Tab> = if (ai) entries else entries - COACH
+    }
 }
 
 @Composable
@@ -505,8 +525,9 @@ fun OverfitApp(deps: AppDependencies) {
     // KI-Chat: back in the foreground → send what is left and fetch the inbox; to the background → send a running workout now.
     // Coach requests are never sent by themselves (no queue processing here): every AI request needs a tap.
     LifecycleResumeEffect(deps) {
-        deps.chat.onForeground()
-        onPauseOrDispose { deps.chat.onBackground() }
+        // Without the in-app AI the chat connections stay idle: nothing leaves the phone.
+        if (deps.aiFeatures) deps.chat.onForeground()
+        onPauseOrDispose { if (deps.aiFeatures) deps.chat.onBackground() }
     }
     val chatInbox by deps.chat.inbox.state.collectAsStateWithLifecycle()
     OverfitTheme {
@@ -516,6 +537,7 @@ fun OverfitApp(deps: AppDependencies) {
             LocalChatStrings provides chatStringsFor(state.language),
             LocalCoachStrings provides coachStringsFor(state.language),
             LocalExerciseFormStrings provides exerciseFormStringsFor(state.language),
+            app.overfit.ui.components.LocalAiFeatures provides deps.aiFeatures,
         ) {
             val nav = rememberNavController()
             val coachNav = remember(nav) {
@@ -552,7 +574,8 @@ fun OverfitApp(deps: AppDependencies) {
                 // Back from the web purchase page (overfit://guthaben): credit screen, which reloads the balance.
                 if (link != null && state.onboardingDone && app.overfit.fuel.isCreditReturnLink(link)) {
                     deps.inbox.consume()
-                    nav.navigate(FuelRoute) { launchSingleTop = true }
+                    // Without the in-app AI there is no credit screen: the link is dropped, not opened as an import.
+                    if (deps.aiFeatures) nav.navigate(FuelRoute) { launchSingleTop = true }
                     return@LaunchedEffect
                 }
                 if (incoming != null && state.onboardingDone &&
@@ -610,7 +633,13 @@ fun OverfitApp(deps: AppDependencies) {
                             deps.store.logWeight(it, deps.today())
                             val kg = it
                             deps.data.scope.launch { deps.data.bodyWeights.set(deps.today(), kg) }
-                            nav.navigate(AiRoute)
+                            if (deps.aiFeatures) {
+                                nav.navigate(AiRoute)
+                            } else {
+                                // No AI step without the in-app AI: the weight is the last step.
+                                deps.store.completeOnboarding()
+                                nav.navigate(StartRoute) { popUpTo(0) { inclusive = true } }
+                            }
                         }
                     }
                     composable<AiRoute> {
@@ -656,8 +685,8 @@ fun OverfitApp(deps: AppDependencies) {
                                     }
                                 },
                                 share = share,
-                                chatInboxCount = chatInbox.items.size,
-                                chatInboxFull = chatInbox.full,
+                                chatInboxCount = if (deps.aiFeatures) chatInbox.items.size else 0,
+                                chatInboxFull = deps.aiFeatures && chatInbox.full,
                                 onChatInbox = { nav.navigate(ChatInboxRoute) },
                             )
                         }
@@ -709,7 +738,7 @@ fun OverfitApp(deps: AppDependencies) {
                             onEndRunning = { deps.data.scope.launch { deps.workout.finish() }; nav.openWorkout() },
                             onShare = { nav.navigate(ShareRoute(id)) },
                             loadLast = { deps.data.workouts.lastPerformance(it, id) },
-                            onCoach = { deps.openCoachForTemplate(id) },
+                            onCoach = if (deps.aiFeatures) ({ deps.openCoachForTemplate(id) }) else null,
                         )
                     }
                     composable<WorkoutRoute> {
@@ -736,7 +765,7 @@ fun OverfitApp(deps: AppDependencies) {
                             onClosed = { nav.navigate(StartRoute) { popUpTo(0) { inclusive = true } } },
                             onMinimize = { if (!nav.popBackStack()) nav.navigate(StartRoute) { popUpTo(0) { inclusive = true } } },
                             onFinished = { id -> nav.navigate(FinishRoute(id)) { popUpTo(StartRoute) } },
-                            onCoach = deps::openCoachForRunning,
+                            onCoach = if (deps.aiFeatures) deps::openCoachForRunning else null,
                         )
                     }
                     composable<FinishRoute> { entry ->
@@ -751,9 +780,15 @@ fun OverfitApp(deps: AppDependencies) {
                             onSaved = { id -> deps.workoutSavedListeners.toList().forEach { it(id) } },
                             onClose = { nav.navigate(StartRoute) { popUpTo(0) { inclusive = true } } },
                             onReview = { id ->
-                                deps.openTrainingReview(id)
-                                nav.navigate(StartRoute) { popUpTo(0) { inclusive = true } }
-                                nav.selectTab(Tab.COACH)
+                                if (deps.aiFeatures) {
+                                    deps.openTrainingReview(id)
+                                    nav.navigate(StartRoute) { popUpTo(0) { inclusive = true } }
+                                    nav.selectTab(Tab.COACH)
+                                } else {
+                                    // Saved: "Für KI kopieren" with this training; back leads to the workouts.
+                                    nav.navigate(StartRoute) { popUpTo(0) { inclusive = true } }
+                                    nav.navigate(AiExportRoute(trainingId = id))
+                                }
                             },
                             rename = { w, name ->
                                 deps.data.workouts.rename(w.id, name)
@@ -795,7 +830,7 @@ fun OverfitApp(deps: AppDependencies) {
                                 }
                             },
                             onRemovePhoto = { id -> deps.data.scope.launch { deps.data.workouts.deletePhoto(id) } },
-                            onCoach = { deps.openCoachForDay(date) },
+                            onCoach = if (deps.aiFeatures) ({ deps.openCoachForDay(date) }) else null,
                         )
                     }
                     composable<WorkoutDetailRoute> { entry ->
@@ -813,7 +848,8 @@ fun OverfitApp(deps: AppDependencies) {
                             onOpenPhoto = { nav.navigate(PhotoViewerRoute(it)) },
                             onTemplateCreated = { nav.navigate(WorkoutPlanRoute(it)) },
                             onShare = { nav.navigate(WorkoutShareRoute(id, withActual = true)) },
-                            onCoach = { deps.openCoachForTraining(id) },
+                            onCoach = if (deps.aiFeatures) ({ deps.openCoachForTraining(id) }) else null,
+                            onAiCopy = if (deps.aiFeatures) null else ({ nav.navigate(AiExportRoute(trainingId = id)) }),
                             onEdit = { nav.navigate(WorkoutEditRoute(id)) },
                             onExerciseDetails = { nav.navigate(ExerciseDetailRoute(it, readOnly = true)) },
                         )
@@ -870,13 +906,13 @@ fun OverfitApp(deps: AppDependencies) {
                             language = state.language,
                             onBack = nav::popBackStack,
                             onEditCustom = { nav.navigate(CustomExerciseRoute(id = it)) },
-                            onCoach = deps::openCoachForExercise,
+                            onCoach = if (deps.aiFeatures) deps::openCoachForExercise else null,
                         )
                     }
                     composable<CustomExerciseRoute> { entry ->
                         val route = entry.toRoute<CustomExerciseRoute>()
                         CustomExerciseScreen(
-                            viewModel = viewModel { ExerciseViewModel(route.id.ifEmpty { null }, deps.data.exercises, deps.exerciseAutofill) },
+                            viewModel = viewModel { ExerciseViewModel(route.id.ifEmpty { null }, deps.data.exercises, deps.exerciseAutofill.takeIf { deps.aiFeatures }) },
                             initialName = route.name,
                             language = state.language,
                             onBack = nav::popBackStack,
@@ -958,6 +994,7 @@ fun OverfitApp(deps: AppDependencies) {
                                 listView = viewPref.list,
                                 onListViewChange = { viewPref.list = it },
                                 onMuscles = { showMuscles = true },
+                                onAiCopy = if (deps.aiFeatures) null else ({ nav.navigate(AiExportRoute()) }),
                             )
                             if (showMuscles) {
                                 val muscleSets by deps.data.workouts.muscleSets.collectAsStateWithLifecycle(initialValue = null)
@@ -1044,6 +1081,9 @@ fun OverfitApp(deps: AppDependencies) {
                                     story = { nav.navigate(CoachStoryRoute) },
                                 ),
                                 restAlerts = deps.restAlerts,
+                                aiFeatures = deps.aiFeatures,
+                                onAiExport = { nav.navigate(AiExportRoute()) },
+                                onAiTexts = { nav.navigate(AiPromptTextsRoute) },
                                 share = share,
                                 exportingBackup = exportingBackup,
                                 backupExportFailed = backupExportFailed,
@@ -1109,6 +1149,40 @@ fun OverfitApp(deps: AppDependencies) {
                             language = state.language,
                             onBack = nav::popBackStack,
                             onEdit = { seed -> editorSeeds.put(seed); nav.navigate(TemplateEditorRoute(seeded = true)) },
+                        )
+                    }
+                    composable<AiExportRoute> { entry ->
+                        val route = entry.toRoute<AiExportRoute>()
+                        val coachPrefs by deps.data.coachChatPrefs.state.collectAsStateWithLifecycle()
+                        app.overfit.ui.export.AiExportScreen(
+                            trainingId = route.trainingId.ifEmpty { null },
+                            language = state.language,
+                            today = deps.today(),
+                            person = remember(state.profile, state.weights, coachPrefs.profile) {
+                                app.overfit.ui.export.AiExportPerson(state.profile, state.weights, coachPrefs.profile)
+                            },
+                            prefs = deps.data.aiExportPrefs,
+                            load = {
+                                withContext(Dispatchers.Default) {
+                                    app.overfit.ui.export.AiExportData(deps.data.workouts.allRecords(), deps.data.templates.all())
+                                }
+                            },
+                            onCopy = deps.share::copyText,
+                            onShare = deps.share::shareText,
+                            onEditTexts = { nav.navigate(AiPromptTextsRoute) },
+                            onBack = nav::popBackStack,
+                            initialPeriod = app.overfit.export.ExportPeriod.entries.firstOrNull { it.name == route.period },
+                        )
+                    }
+                    composable<AiPromptTextsRoute> {
+                        app.overfit.ui.export.AiPromptTextsScreen(
+                            language = state.language,
+                            prefs = deps.data.aiExportPrefs,
+                            coachPrefs = deps.data.coachChatPrefs,
+                            latestWeight = app.overfit.domain.latestWeight(state.weights)?.let {
+                                app.overfit.domain.Numbers.formatWeight(it.kg, state.profile.unit, state.language) + " " + state.profile.unit.symbol
+                            },
+                            onBack = nav::popBackStack,
                         )
                     }
                     composable<ChatNotesRoute> { ChatNotesScreen(deps.chat, onBack = nav::popBackStack) }
@@ -1417,13 +1491,16 @@ private fun TabScreen(
 private fun TabBar(current: Tab, from: Tab?, onSelect: (Tab) -> Unit) {
     val strings = LocalStrings.current
     val c = Theme.colors
-    val position = remember { Animatable((from ?: current).ordinal.toFloat()) }
-    LaunchedEffect(current) { position.animateTo(current.ordinal.toFloat(), Motion.smooth()) }
+    // Without the in-app AI the Coach tab is left out: positions are slots in the shown bar, not enum ordinals.
+    val tabs = Tab.visible(app.overfit.ui.components.LocalAiFeatures.current)
+    fun slot(tab: Tab) = tabs.indexOf(tab).coerceAtLeast(0).toFloat()
+    val position = remember { Animatable(slot(from?.takeIf { it in tabs } ?: current)) }
+    LaunchedEffect(current) { position.animateTo(slot(current), Motion.smooth()) }
     Column(Modifier.fillMaxWidth().background(c.background).windowInsetsPadding(WindowInsets.navigationBars)) {
         Hairline()
         Row(
             Modifier.fillMaxWidth().drawBehind {
-                val slot = size.width / Tab.entries.size
+                val slot = size.width / tabs.size
                 val width = minOf(slot - 16.dp.toPx(), 96.dp.toPx())
                 val height = size.height - 12.dp.toPx()
                 drawRoundRect(
@@ -1435,12 +1512,12 @@ private fun TabBar(current: Tab, from: Tab?, onSelect: (Tab) -> Unit) {
             },
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            Tab.entries.forEach { tab ->
+            tabs.forEach { tab ->
                 val active = tab == current
                 // White under the marker, grey away from it. Read while drawing: the bar does not recompose while the
                 // marker slides, only the icons and labels redraw.
                 val tint = remember(tab, c) {
-                    { lerp(c.muted, c.foreground, (1f - kotlin.math.abs(position.value - tab.ordinal)).coerceIn(0f, 1f)) }
+                    { lerp(c.muted, c.foreground, (1f - kotlin.math.abs(position.value - slot(tab))).coerceIn(0f, 1f)) }
                 }
                 Column(
                     Modifier

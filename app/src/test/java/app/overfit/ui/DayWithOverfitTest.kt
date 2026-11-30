@@ -112,6 +112,7 @@ class DayWithOverfitTest {
         store, providers, data, versionName = "0.1.test", share = share,
         today = { realToday() }, haptics = haptics, restAlerts = alerts, kv = kv,
         coachTransport = { coachTransport },
+        aiFeatures = true,
     ).also { deps = it }
 
     private fun shown(text: String, substring: Boolean = false) =

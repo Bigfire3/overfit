@@ -188,6 +188,8 @@ fun WorkoutDetailScreen(
     chatNotes: List<ChatNote> = emptyList(),
     /** Coach icon: opens the coach over this screen with this training attached (null = no icon). */
     onCoach: (() -> Unit)? = null,
+    /** "Für KI kopieren" with this training (in the coach's corner while the in-app AI is hidden). */
+    onAiCopy: (() -> Unit)? = null,
     /** Edit sets, feeling, sauna and note afterwards. */
     onEdit: (() -> Unit)? = null,
     /** Tap on an exercise's image: its details (read only), like in the running workout. */
@@ -222,6 +224,7 @@ fun WorkoutDetailScreen(
         BackHeader(
             t.back, onBack,
             coach = onCoach,
+            aiCopy = onAiCopy,
             menu = listOf(
                 MenuItem(h.shareWorkout, onClick = onShare),
                 MenuItem(t.delete, destructive = true, confirm = true) {

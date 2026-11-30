@@ -126,6 +126,7 @@ class CoachChatShotTest {
         return AppDependencies(
             store, Providers(HttpClient(MockEngine { respond("{}") })) { demo }, data, versionName = "t", share = NoopPlatformShare(),
             today = { LocalDate(2026, 11, 3) }, coachTransport = { fake },
+            aiFeatures = true,
         )
     }
 

@@ -66,7 +66,7 @@ class AppSmokeTest {
     )
 
     private fun launch() = compose.setContent {
-        OverfitApp(AppDependencies(store, providers, data, versionName = "0.1.test", today = { LocalDate(2026, 11, 2) }))
+        OverfitApp(AppDependencies(store, providers, data, versionName = "0.1.test", today = { LocalDate(2026, 11, 2) }, aiFeatures = true))
     }
 
     private fun continueButton() = compose.onNodeWithText("Weiter")

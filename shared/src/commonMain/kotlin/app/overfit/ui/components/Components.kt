@@ -247,12 +247,14 @@ fun BackHeader(
     coach: (() -> Unit)? = null,
     menu: List<MenuItem> = emptyList(),
     icon: Icon = Icon.Back,
+    /** "Für KI kopieren" in the coach's corner (when the in-app AI is hidden), see [HeaderActions]. */
+    aiCopy: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(Modifier.height(TouchTarget.min).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(icon, label, onBack)
         Spacer(Modifier.weight(1f))
-        HeaderActions(coach = coach, menu = menu, actions = actions)
+        HeaderActions(coach = coach, menu = menu, aiCopy = aiCopy, actions = actions)
     }
     Spacer(Modifier.height(Space.l))
 }
@@ -269,13 +271,25 @@ fun HeaderActions(
     menu: List<MenuItem> = emptyList(),
     menuLabel: String = LocalStrings.current.moreOptions,
     modifier: Modifier = Modifier,
+    /**
+     * "Für KI kopieren" (30.11.): while the in-app AI is hidden, the corner of the coach icon holds the way to the
+     * copied prompt instead, so the AI is still in the same place on every screen. Never together with [coach].
+     */
+    aiCopy: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(modifier.testTag(HEADER_ACTIONS_TAG), verticalAlignment = Alignment.CenterVertically) {
         actions()
         if (menu.isNotEmpty()) MoreMenu(menuLabel, menu)
-        if (coach != null) CoachIconButton(coach)
+        if (coach != null) CoachIconButton(coach) else if (aiCopy != null) AiCopyIconButton(aiCopy)
     }
+}
+
+/** Opens "Für KI kopieren" for the screen's data (see [HeaderActions] `aiCopy`). */
+@Composable
+fun AiCopyIconButton(onClick: () -> Unit) {
+    val label = app.overfit.i18n.aiExportStringsFor(app.overfit.i18n.LocalFuelStrings.current.language).title
+    Box(Modifier.testTag("ai:copy")) { HeaderIconButton(Icon.Sparkle, label, onClick) }
 }
 
 /** Icon action in a header (share, edit): [TouchTarget.min] square, [IconSize.action] icon, [label] for screen readers. */

@@ -96,6 +96,7 @@ class CoachSettingsTest {
         deps = AppDependencies(
             store, Providers(HttpClient(engine)), data, versionName = "0.1.test", share = share,
             today = { LocalDate(2026, 11, 3) }, coachTransport = { fake },
+            aiFeatures = true,
         )
         compose.setContent { OverfitApp(deps) }
         compose.waitForTrainingTab()

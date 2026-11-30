@@ -14,6 +14,33 @@
 | 8 | Trainings teilen (Link, Share-Sheet, QR, Import) | erledigt (Vorlagen: Session B, abgeschlossene Trainings: Session F) |
 | 9 | ~~Einladen per QR mit Startguthaben~~ | entfernt (7.11.2026, Fabian): kein Empfehlungsprogramm, kein Startguthaben, Guthaben verfällt nie; aus App, Backend, Webseite und Doku entfernt |
 | 10 | KI-Chat-Verbindungen (Claude, ChatGPT, Gemini per MCP) | 10a Backend + Konzept fertig (Nacht 3.11.), 10b App-Seite fertig (Session H, ohne Foto-Upload und Coach-Gedächtnis – kommen nach Phase 3/4); Deployment des Backends offen |
+| 11 | KI in der App ausgeblendet, „Für KI kopieren“ (Prompt für ChatGPT, Claude, Gemini) | erledigt (30.11.); Coach, Guthaben, eigener Schlüssel und Chat-Verbindungen (Phasen 4, 7, 10) ausgeblendet, Code bleibt |
+
+## KI ausgeblendet, „Für KI kopieren“ (30.11.)
+**Erledigt:**
+- **Keine KI mehr in der App sichtbar.** Coach-Tab, Coach-Symbol oben rechts, Coach-Karte nach dem Training, KI-Schritt im
+  Onboarding, Coach-/Guthaben-/Schlüssel-/Chat-Einstellungen und der Chat-Eingang sind ausgeblendet. Nichts wird mehr an
+  einen Server geschickt. Der Code bleibt (ein Schalter `aiFeatures` holt alles zurück).
+- **„Für KI kopieren“:** ein Screen mit Zeitraum (dieses Training, 1 Woche, 4 Wochen, 3 Monate), Aufgabe (Training
+  auswerten, Fortschritt, Plan anpassen, eigene Frage) und darunter dem kompletten Prompt, genau so, wie er kopiert wird:
+  Rolle („Du bist mein persönlicher Fitness-Coach …“), Über mich, deine Workouts, Körpergewicht, jedes Training mit jedem
+  Satz (nichts zusammengefasst), Aufgabe. „Prompt kopieren“ legt ihn in die Zwischenablage, Teilen oben schickt ihn direkt
+  an eine App.
+- **Wo:** nach dem Training (Karte über „Speichern“), Trainingsdetail (Funken-Symbol oben rechts, wo der Coach war),
+  Kalender (⋮), Profil → „KI“. Profil → „Rolle und Über mich“: Rolle ändern, Ziel/Erfahrung/Einschränkungen eintragen.
+- Details in DECISIONS „KI ausgeblendet, ‚Für KI kopieren‘“. Tests: `AiExportTest` (Prompt), `AiExportFlowTest` (Abschluss →
+  Prompt → kopieren, Onboarding ohne KI-Schritt, Profil, Rolle), `TabBarTest` (drei Tabs); KI-Tests laufen mit
+  `aiFeatures = true` weiter. Screenshots: `docs/screenshots/fuer-ki-kopieren/`.
+
+### Bitte auf dem Handy testen (Für KI kopieren)
+1. Unten nur noch drei Tabs: Workouts, Kalender, Profil. Nirgends ein Coach-Symbol.
+2. Training machen und beenden: Über „Speichern“ steht die Karte „Für KI kopieren“. Antippen: Training ist gespeichert, der
+   Prompt zeigt „Dieses Training“ mit allen Sätzen. „Prompt kopieren“ → in ChatGPT/Claude/Gemini einfügen → senden.
+3. Chips „4 Wochen“ und „Plan anpassen“: Text darunter ändert sich sofort (alle Trainings, neue Aufgabe), Zeichenzahl darunter.
+4. Teilen-Symbol oben: Share-Sheet, ChatGPT/Claude/Gemini wählen. Kommt der Text dort im Eingabefeld an?
+5. Kalender → Tag → Training → Funken-Symbol oben rechts: derselbe Screen für dieses Training. Kalender → ⋮ → „Für KI kopieren“.
+6. Profil → „Rolle und Über mich“: Ziel und Einschränkungen eintragen, Speichern; Rolle ändern. Im Prompt stehen beide.
+7. Neu installieren (oder „Alle Daten löschen“): Onboarding endet nach dem Gewicht, kein KI-Schritt.
 
 ## Bewegung: Animationen überall, Workout-Dock, „Jetzt“-Farbe (Session BL, 16./17.11.)
 **Erledigt:**

@@ -54,6 +54,11 @@ class ChatFeature(
     val scope: CoroutineScope,
     private val clock: () -> Long,
     private val memory: () -> String? = { null },
+    /**
+     * False while the in-app AI is hidden ([app.overfit.ui.AppDependencies.aiFeatures]): no data change is marked or
+     * sent, so a chat connection set up earlier uploads nothing any more (nothing leaves the phone).
+     */
+    active: Boolean = true,
 ) {
     private var cached: Pair<SignedTransport, ChatService>? = null
 
@@ -75,6 +80,10 @@ class ChatFeature(
     val inbox = ChatInbox(::service, { sync.state.value.enabled }, data.importer, data.templates, notes, kv)
 
     init {
+        if (active) hookIntoData()
+    }
+
+    private fun hookIntoData() {
         data.workouts.onChanged = { id, finished ->
             sync.markWorkout(id)
             if (finished) sync.flush()

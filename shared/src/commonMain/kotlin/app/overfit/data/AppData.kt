@@ -33,6 +33,8 @@ class AppData(
     val catalog = CatalogSeeder(database, kv, readCatalog)
     val coachSettings = CoachSettingsStore(kv)
     val coachChatPrefs = app.overfit.coach.CoachChatPrefsStore(kv).also { it.migrateLegacyInstructions(coachSettings) }
+    /** Own texts for "Für KI kopieren" (role, own question). */
+    val aiExportPrefs = app.overfit.export.AiExportPrefs(kv)
 
     /**
      * Emits whenever any training data changes (workouts, sets, photos, templates, exercises),
@@ -71,6 +73,7 @@ class AppData(
         }
         coachSettings.reset()
         coachChatPrefs.reset()
+        aiExportPrefs.reset()
         workouts.photoFiles.list().forEach { workouts.photoFiles.delete(it) }
         kv.remove(CatalogSeeder.KEY_VERSION)
         kv.remove(KEY_SAMPLES_SEEDED)

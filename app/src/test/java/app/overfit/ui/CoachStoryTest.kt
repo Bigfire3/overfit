@@ -60,6 +60,7 @@ class CoachStoryTest {
         val deps = AppDependencies(
             store, Providers(HttpClient(MockEngine { respond("{}") })), data, versionName = "t",
             share = NoopPlatformShare(), today = { LocalDate(2026, 11, 3) }, coachStoryAutoAdvance = false,
+            aiFeatures = true,
         )
         compose.setContent { OverfitApp(deps) }
         compose.waitForTrainingTab()
@@ -148,6 +149,7 @@ class CoachStoryTest {
         val deps = AppDependencies(
             store, Providers(HttpClient(MockEngine { calls++; respond("{}") })), data, versionName = "t",
             share = NoopPlatformShare(), today = { LocalDate(2026, 11, 3) }, coachStoryAutoAdvance = false,
+            aiFeatures = true,
         )
         compose.setContent { OverfitApp(deps) }
         compose.waitForTrainingTab()
