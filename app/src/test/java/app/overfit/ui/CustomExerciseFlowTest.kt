@@ -92,6 +92,7 @@ class CustomExerciseFlowTest {
             haptics = RecordingHaptics(),
             restAlerts = alerts,
             coachTransport = { fake },
+            aiFeatures = true,
         )
         compose.setContent { OverfitApp(deps) }
 

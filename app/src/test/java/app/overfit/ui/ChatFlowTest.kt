@@ -74,8 +74,8 @@ class ChatFlowTest {
     }
 
     private fun deps(fuel: FuelAccess? = null) =
-        if (fuel == null) AppDependencies(store, Providers(HttpClient(MockEngine { respond("{}") })), data, versionName = "t", share = share, today = { LocalDate(2026, 11, 3) }, kv = kv)
-        else AppDependencies(store, Providers(HttpClient(MockEngine { respond("{}") })), data, versionName = "t", share = share, today = { LocalDate(2026, 11, 3) }, fuel = fuel, kv = kv)
+        if (fuel == null) AppDependencies(store, Providers(HttpClient(MockEngine { respond("{}") })), data, versionName = "t", share = share, today = { LocalDate(2026, 11, 3) }, kv = kv, aiFeatures = true)
+        else AppDependencies(store, Providers(HttpClient(MockEngine { respond("{}") })), data, versionName = "t", share = share, today = { LocalDate(2026, 11, 3) }, fuel = fuel, kv = kv, aiFeatures = true)
 
     @Test
     fun withoutBackendContextAndGemInstructionsStillWork() {

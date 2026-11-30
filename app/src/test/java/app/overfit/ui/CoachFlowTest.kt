@@ -88,6 +88,7 @@ class CoachFlowTest {
             // The real day: the calendar does not open days after "today".
             today = { realToday() },
             coachTransport = { fake },
+            aiFeatures = true,
         )
         compose.setContent { OverfitApp(deps) }
         return deps

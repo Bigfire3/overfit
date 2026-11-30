@@ -119,6 +119,7 @@ class OwnKeyPrivacyTest {
         val deps = AppDependencies(
             store, Providers(HttpClient(engine)) { fuel.service() }, data, versionName = "0.1.test", share = NoopPlatformShare(),
             today = { LocalDate(2026, 11, 3) }, fuel = fuel, kv = kv, coachTransport = { fake },
+            aiFeatures = true,
         )
         assertTrue("a backend URL must be configured for this test to mean something", deps.chat.configured)
         compose.setContent {

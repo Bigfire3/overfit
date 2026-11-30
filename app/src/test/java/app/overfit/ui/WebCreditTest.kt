@@ -245,6 +245,7 @@ class CreditReturnLinkTest {
         val deps = AppDependencies(
             store, Providers(HttpClient(engine)), data, versionName = "0.1.test", share = NoopPlatformShare(),
             today = { LocalDate(2026, 11, 3) }, fuel = fuel, kv = kv,
+            aiFeatures = true,
         )
         compose.setContent { OverfitApp(deps) }
         compose.waitForIdle()

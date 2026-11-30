@@ -58,6 +58,7 @@ class FuelDemoTest {
                 AppDependencies(
                     store, Providers(HttpClient(MockEngine { respond("{}") })), data,
                     versionName = "0.1.test", today = { LocalDate(2026, 11, 2) }, haptics = haptics,
+                    aiFeatures = true,
                 ),
             )
         }

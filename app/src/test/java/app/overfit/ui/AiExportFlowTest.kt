@@ -15,6 +15,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -84,7 +87,8 @@ class AiExportFlowTest {
             data.seedCatalog()
             val bench = requireNotNull(data.exercises.get("wg:bench-press"))
             data.templates.save(Template(0, "Push", null, listOf(TemplateExercise(bench, restSec = 0, note = null, sets = listOf(PlannedSet(80.0, 5))))))
-            bench.name
+            // As the prompt names it: with the equipment, e.g. "Bankdrücken (Langhantel)".
+            app.overfit.coach.WeightRules.name(bench.name, bench.equipment)
         }
         val deps = deps()
         compose.setContent { OverfitApp(deps) }
@@ -112,8 +116,12 @@ class AiExportFlowTest {
 
         // The card in place of the coach review: saves and opens the prompt for this training.
         compose.onNodeWithTag("finish:ai-copy").performScrollTo()
+        // Scroll to the very end, so the card sits above the floating "Speichern" (as when the user scrolls down).
+        compose.onRoot().performTouchInput { swipeUp() }
+        compose.waitForIdle()
         shot("abschluss")
-        compose.onNodeWithTag("finish:ai-copy").performClick()
+        // Last item of the screen: tap it by its action (after performScrollTo it may still be under "Speichern").
+        compose.onNodeWithTag("finish:ai-copy").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("ai:preview")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("ai:period:TRAINING").assertExists()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("ai:period:TRAINING") and isSelected()).fetchSemanticsNodes().isNotEmpty() }

@@ -108,6 +108,7 @@ class CoachSettingsShotTest {
         val deps = AppDependencies(
             store, Providers(HttpClient(engine)) { demo }, data, versionName = "0.1.test", share = NoopPlatformShare(),
             today = { LocalDate(2026, 11, 3) }, kv = kv,
+            aiFeatures = true,
         )
         compose.setContent { OverfitApp(deps) }
         compose.waitForTrainingTab()

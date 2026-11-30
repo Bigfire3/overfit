@@ -100,6 +100,7 @@ class CoachOverlayTest {
         deps = AppDependencies(
             store, Providers(HttpClient(MockEngine { respond("{}") })), data, versionName = "0.1.test", share = NoopPlatformShare(),
             today = { realToday() }, coachTransport = { fake },
+            aiFeatures = true,
         )
         compose.setContent {
             backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
