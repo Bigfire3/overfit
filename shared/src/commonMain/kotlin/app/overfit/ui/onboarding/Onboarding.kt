@@ -57,7 +57,8 @@ fun OnboardingHeader(step: Int, onBack: (() -> Unit)?) {
         // to this one right away, so the step's segment fills while the screen comes in.
         var shown by remember { mutableStateOf((step - 1).coerceAtLeast(0)) }
         LaunchedEffect(step) { shown = step }
-        Progress(shown, ONBOARDING_STEPS)
+        // Without the in-app AI the AI step is left out (name, age, weight).
+        Progress(shown, if (app.overfit.ui.components.LocalAiFeatures.current) ONBOARDING_STEPS else ONBOARDING_STEPS - 1)
     }
 }
 

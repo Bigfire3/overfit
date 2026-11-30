@@ -78,6 +78,10 @@ fun SettingsScreen(
     coachNav: CoachSettingsNav,
     restAlerts: RestAlerts,
     share: ShareDependencies,
+    /** In-app AI shown (coach settings); off, a small "KI" section leads to "Für KI kopieren". */
+    aiFeatures: Boolean = false,
+    onAiExport: () -> Unit = {},
+    onAiTexts: () -> Unit = {},
     onReset: () -> Unit,
     exportingBackup: Boolean,
     onExportBackup: () -> Unit,
@@ -169,7 +173,16 @@ fun SettingsScreen(
         Reveal(exactAllowed == false) { Hint(t.exactAlarmHint) }
 
         // Everything about the coach and the AI access (the Coach tab is the chat).
-        CoachSettingsSection(state, providers, coach, coachPrefs, chatFeature, fuelSession, coachNav)
+        if (aiFeatures) {
+            CoachSettingsSection(state, providers, coach, coachPrefs, chatFeature, fuelSession, coachNav)
+        } else {
+            val ai = app.overfit.i18n.aiExportStringsFor(state.language)
+            PanelSection(ai.sectionTitle) {
+                ListRow(ai.settingsExport, onClick = onAiExport)
+                ListRow(ai.settingsTexts, onClick = onAiTexts)
+            }
+            Hint(ai.settingsHint)
+        }
 
         PanelSection(t.app) {
             ListRow(t.about, onClick = onAbout)

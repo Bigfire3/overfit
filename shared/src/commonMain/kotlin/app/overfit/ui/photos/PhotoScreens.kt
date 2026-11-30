@@ -131,6 +131,8 @@ fun PhotosScreen(
     onWeightToday: () -> Unit = {},
     /** Opens the muscle map sheet (body icon in the title row); null hides the icon. */
     onMuscles: (() -> Unit)? = null,
+    /** "Für KI kopieren" for the last weeks, in the ⋮ menu (the title row already has up to three icons); null = none. */
+    onAiCopy: (() -> Unit)? = null,
 ) {
     val t = LocalStrings.current
     val p = t.photos
@@ -224,6 +226,7 @@ fun PhotosScreen(
                                 // The entry names the other view: list while the calendar is up, calendar while the list is up.
                                 add(MenuItem(if (asList) p.showCalendar else p.showList) { asList = !asList; onListViewChange(asList) })
                                 if (!asList && photoList.size >= 2) add(MenuItem(p.comparePhotos) { selecting = true })
+                                if (onAiCopy != null) add(MenuItem(app.overfit.i18n.aiExportStringsFor(language).title, onClick = onAiCopy))
                             },
                             menuLabel = p.moreOptions,
                         ) {

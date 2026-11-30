@@ -2024,3 +2024,39 @@ jetzt hilf mir mal hier und die KI dann wirklich was ändern kann am Workout.“
   auf den aktiven Knopf und die erste Übung, nicht auf den Text allein.
 - **Gegencheck (Sonnet + vier Linsen mit Gegenprüfung):** 44 Befunde, alle bestätigten behoben; I2 bewusst nur teilweise (siehe
   oben), DA-6 (vom Prüfer als „unklar“ eingestuft) trotzdem umgesetzt.
+
+## KI ausgeblendet, „Für KI kopieren“ (30.11.)
+- **Fabian (12.11. und 30.11.):** „Irgendwie bin ich selber zu geizig so eine KI-Auswertung zu machen … Wenn man schon für
+  Gemini/OpenAI/Claude zahlt, wird man das nutzen wollen.“ Entscheidung: keine KI-API-Anbindung mehr in der App, sondern
+  das Training als Prompt kopieren („nicht zusammenfassen, sondern als komplett langen Text als Prompt … mit Anweisungen,
+  dass er der Fitness-Coach ist“). „Ja, setz das um, KI-Teile ausblenden.“
+- **Ausblenden statt löschen:** Ein Schalter `AppDependencies.aiFeatures` (Standard `false`, für Composables
+  `LocalAiFeatures`). Aus: kein Coach-Tab (Tab-Leiste mit drei Tabs, Marke rechnet mit Positionen statt Enum-Ordinalen),
+  kein Coach-Symbol in Kopfzeilen (Workout, laufendes Training, Tag, Training, Übung, eigene Übung), kein KI-Schritt im
+  Onboarding (drei statt vier Schritte), keine Coach-/Guthaben-/Schlüssel-/Chat-Verbindungs-Einstellungen, kein
+  Chat-Eingang auf der Startseite, keine Chat-Synchronisierung im Vordergrund/Hintergrund (nichts verlässt das Handy),
+  kein Rücksprung von der Guthaben-Kaufseite. Routen, Code, Daten und Backup-Teile bleiben; `aiFeatures = true` holt
+  alles zurück. Tests der KI-Funktionen schalten den Schalter ein (sie prüfen weiter den vorhandenen Code).
+- **„Für KI kopieren“ an den Stellen der KI:** (1) Abschluss nach dem Training: Karte statt „Training auswerten lassen“,
+  speichert wie „Speichern“ und öffnet den Prompt dieses Trainings. (2) Trainingsdetail: Symbol in der Ecke des
+  Coach-Symbols (`HeaderActions(aiCopy = …)`, Funken-Icon, „Für KI kopieren“). (3) Kalender: im ⋮ (die Titelzeile hat
+  schon bis zu drei Symbole, Regel max. 3). (4) Profil: Bereich „KI“ mit „Für KI kopieren“ und „Rolle und Über mich“.
+- **Der Prompt** (`export/AiExport.kt`, rein, getestet): Abschnitte `# Rolle`, `# Über mich`, `# Meine Workouts (Pläne)`,
+  `# Körpergewicht` (Einträge im Zeitraum), `# Alle Trainings <von> – <bis> (n Trainings, vollständig)`, `# Aufgabe`.
+  Jedes Training mit Wochentag, Datum, Name, Dauer, Gefühl, Sauna, jede Übung mit allen abgehakten Sätzen
+  („80 kg × 5“, „Körpergewicht × 12“, „12 Wdh.“, „1:15“), „ausgelassen“/„zusätzlich“/„Ersatzübung“, nicht gemachte
+  Sätze, Notizen. Nichts wird gekürzt oder zusammengefasst (anders als „Kontext kopieren“ mit 12 000 Zeichen).
+  Markdown-Überschriften, weil alle drei KIs sie sauber lesen. Text in der App-Sprache, die Rolle sagt die Antwortsprache.
+- **Zeitraum:** „Dieses Training“ (nur vom Training aus), 1 Woche, 4 Wochen (Standard), 3 Monate, jeweils bis heute.
+  Pläne: bei einem Training nur sein Workout, sonst alle gespeicherten. Kein „Alles“: Monate mit jedem Satz werden so
+  lang, dass das Einfügen in Handy-Apps zäh wird; 3 Monate reichen für Fortschritt.
+- **Aufgabe:** Chips „Training auswerten“ (Standard vom Training aus), „Fortschritt“ (Standard sonst), „Plan anpassen“,
+  „Eigene Frage“ (Feld, wird gemerkt). **Rolle** ist editierbar (Profil → „Rolle und Über mich“, speichert beim Tippen,
+  „Standardtext“ setzt zurück; gespeichert wird nur eine Abweichung, damit der Standard der Sprache folgt). **Über mich**
+  nutzt das vorhandene Coach-Profil (Ziel, Erfahrung, Tage, Größe, Ausstattung, Einschränkungen) plus Name, Alter,
+  Gewicht und Trend aus Profil/Kalender. Rolle und eigene Frage gehen ins Backup (`aiExport`).
+- **Transparenz:** Der Screen zeigt den kompletten Text, genau so, wie er kopiert wird, mit Zeichen- und Trainingszahl.
+  Ein `PrimaryButton` „Prompt kopieren“ (wird 3 s zu „Kopiert“ mit Haken), Teilen oben als Symbol (Share-Sheet direkt
+  in ChatGPT/Claude/Gemini), „Rolle und Über mich anpassen“ im ⋮.
+- **Bilder:** Fotos gehen nicht mit. Text und Bild zusammen in einer Zwischenablage nimmt die Ziel-App in der Regel nur
+  halb an (meist nur den Text); das bleibt eine spätere Option über das Teilen-Menü.

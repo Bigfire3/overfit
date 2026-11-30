@@ -233,10 +233,7 @@ final class ScreenshotTests: OverfitUITestCase {
         shot("00b-onboarding-alter")
         tap("Weiter")
         app.typeText("80")
-        tap("Weiter")
-        waitFor("Später einrichten")
-        shot("00c-onboarding-ki")
-        tap("Später einrichten")
+        tap("Weiter") // weight is the last step since the in-app AI is hidden (30.11.)
         waitFor("Push") // sample workouts are there on first start
     }
 
@@ -284,28 +281,13 @@ final class ScreenshotTests: OverfitUITestCase {
         tap("Push")
         waitFor("Dauer")
         shot("10-training-detail")
+        // "Für KI kopieren" sits where the coach icon was (in-app AI hidden since 30.11.): the whole prompt, then copy.
+        tap("Für KI kopieren")
+        waitFor("Prompt kopieren")
+        shot("10a-fuer-ki-kopieren")
         tap("Zurück")
         tap("Zurück")
-        tab("COACH")
-        // First visit of the Coach tab: the story opens by itself (full screen, no tab bar). Show it, then close it.
-        let storyClose = app.buttons["story:close"]
-        if storyClose.waitForExistence(timeout: 10) {
-            shot("10a-coach-story")
-            storyClose.tap()
-        }
-        sleep(1)
-        shot("10b-coach")
-        // Coach tab = chat: three suggestions, input block at the bottom (placeholder "Frag deinen Coach …").
-        waitFor("Wie lief mein Training?")
-        waitFor("Frag deinen Coach").tap()
-        sleep(1)
-        app.typeText("Wie trainiere ich morgen?")
-        shot("10c-coach-tastatur")
-        // While the text field has focus, Compose's accessibility snapshot lists the text buttons
-        // below it without labels; restart with the same data instead of searching "Senden".
-        app.terminate()
-        launch(keepData: true)
-        waitFor("Legs")
+        tap("Zurück")
         tab("PHOTOS")
         waitFor("1 Training") // calendar content, not the always visible tab label
         shot("11-kalender")

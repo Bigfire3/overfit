@@ -35,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * The bottom bar on a narrow phone (360 dp): exactly four tabs (no History any more), each label one word on
+ * The bottom bar on a narrow phone (360 dp): three tabs (four with the in-app AI; no History any more), each label one word on
  * one line without being cut off, in German and English. With `SCREENSHOT_DIR` set it also saves the screen
  * in German and English (evidence for the tab icons).
  */
@@ -54,24 +54,29 @@ class TabBarTest {
     private val database = Room.inMemoryDatabaseBuilder<OverfitDatabase>(ApplicationProvider.getApplicationContext()).build()
     private val data = AppData(database, kv, readCatalog = { File("../shared/src/commonMain/composeResources/files/catalog/exercises.json").readBytes() })
 
-    @Test fun german() = check(Language.DE, listOf("Workouts", "Coach", "Kalender", "Profil"))
-    @Test fun english() = check(Language.EN, listOf("Workouts", "Coach", "Calendar", "Profile"))
+    // In-app AI hidden (30.11.): three tabs. With the AI switched on, the Coach tab is back in second place.
+    @Test fun german() = check(Language.DE, listOf("Workouts", "Kalender", "Profil"))
+    @Test fun english() = check(Language.EN, listOf("Workouts", "Calendar", "Profile"))
+    @Test fun germanWithAi() = check(Language.DE, listOf("Workouts", "Coach", "Kalender", "Profil"), ai = true)
 
-    private fun check(language: Language, labels: List<String>) {
+    private fun check(language: Language, labels: List<String>, ai: Boolean = false) {
         store.setName("Fabi")
         store.setLanguage(language)
         store.completeOnboarding()
-        val deps = AppDependencies(store, Providers(HttpClient(MockEngine { respond("{}") })), data, versionName = "0.1.test")
+        val deps = AppDependencies(store, Providers(HttpClient(MockEngine { respond("{}") })), data, versionName = "0.1.test", aiFeatures = ai)
         compose.setContent { OverfitApp(deps) }
         compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("tab:PROFILE")).fetchSemanticsNodes().isNotEmpty() }
 
         System.getenv("SCREENSHOT_DIR")?.let { dir ->
-            val file = File(File(dir).also { it.mkdirs() }, "tabbar-360dp-${language.name.lowercase()}.png")
+            val file = File(File(dir).also { it.mkdirs() }, "tabbar-360dp-${language.name.lowercase()}${if (ai) "-ki" else ""}.png")
             compose.waitForIdle()
             file.outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         }
         assertEquals(listOf("START", "COACH", "PHOTOS", "PROFILE"), Tab.entries.map { it.name })
-        for ((tab, label) in Tab.entries.zip(labels)) {
+        val shown = Tab.visible(ai)
+        assertEquals(labels.size, shown.size)
+        assertEquals(ai, compose.onAllNodes(hasTestTag("tab:COACH")).fetchSemanticsNodes().isNotEmpty())
+        for ((tab, label) in shown.zip(labels)) {
             val node = compose.onAllNodes(hasTestTag("tab:${tab.name}"))[0].fetchSemanticsNode()
             val texts = compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes()
                 .filter { t -> generateSequence(t.parent) { it.parent }.any { it.id == node.id } }
