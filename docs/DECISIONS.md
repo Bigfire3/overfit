@@ -2066,3 +2066,21 @@ jetzt hilf mir mal hier und die KI dann wirklich was ändern kann am Workout.“
   ist so formuliert, dass es auch für ein einzelnes Training passt. Die Vorschau besteht aus einem Text pro Abschnitt
   (lange Zeiträume). Bewusst so gelassen: Eine leere Rolle bedeutet „Standardtext“ (eine Rolle ganz ohne Text bringt im
   Prompt nichts; wer sie nicht will, löscht sie nach dem Einfügen).
+
+## Tab-Leiste sofort, ein Weg ins laufende Training (3.12.)
+- **Fabian (3.12.):** „Die Buttons unten brauchen immer einen Moment, eh sie umschalten, das fühlt sich so verbuggt an.“
+  Ursache: Jeder Tab-Screen trägt seine Leiste selbst (sie reist mit dem Screen, Bewegung 16.11.). Nach dem Tipp entstand
+  erst der ganze neue Screen (Kalender, Profil), und erst dessen Leiste ließ den Marker losgleiten. Lösung: Die
+  Markerposition liegt geteilt in `TabSwitch` (`marker`, `pending`). Der Tipp setzt `pending`, die Leiste des alten
+  Screens zeigt den neuen Tab im nächsten Frame und gleitet los (`Motion.snappy` statt `smooth`: die Rückmeldung auf
+  einen Tipp ist Zustand, nicht Layout); die Navigation folgt, sobald der Marker fast da ist (höchstens 8 Frames,
+  `withFrameNanos`), damit weder die Rückmeldung noch die Bewegung auf den Aufbau des neuen Screens wartet. Nur die
+  Leiste des aktuellen Eintrags bewegt den Marker; die neue übernimmt ihn, nichts springt zurück. Ob ein Tipp den
+  aktuellen Tab trifft, entscheidet der Navigationsstand (nicht die Leiste, die beim Wechsel noch einen Frame stehen
+  kann); ist inzwischen ein anderer Screen offen (Training über die Mini-Leiste), entfällt der Wechsel.
+  Gegencheck (Sonnet): schneller Doppeltipp, zwei Leisten am selben Marker, Startwert −1 und Mini-Leiste im
+  Wartefenster behoben; Test `tabSwitch_rapidTaps_lastTapWins`. Zweiter Gegencheck: `pending` löscht erst die neue,
+  aktuelle Leiste (`TabSwitch.settle`), sonst zeigte die alte einen Frame lang wieder ihren Tab (Test prüft jeden Frame).
+- **Fabian (3.12.):** „Der große ‚Go to running workout‘-Button kann auch weg, es gibt sonst zu viele Wege ins aktuelle
+  Workout.“ `RunningWorkoutChoice` zeigt nur noch den Hinweis und „Laufendes beenden“. Der Weg ins Training ist
+  die Mini-Leiste (auf Tab-Screens) bzw. Zurück zu ihr.

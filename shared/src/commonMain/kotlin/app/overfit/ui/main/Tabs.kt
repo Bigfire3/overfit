@@ -102,7 +102,7 @@ fun StartScreen(
             Column(Modifier.fillMaxWidth()) {
                 Reveal(running != null, from = Alignment.Bottom) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-                        RunningWorkoutChoice(onOpenRunning, onEndRunning)
+                        RunningWorkoutChoice(onEndRunning)
                     }
                 }
                 // Empty state leads to the next step: the same chooser as "+" (create a workout or start empty).
@@ -217,13 +217,13 @@ fun lastDoneText(t: Strings, lastStartedAt: Long?, today: LocalDate): String {
 }
 
 /**
- * A workout is running: only "go to it" or "end it" (end = finish and save, confirm pattern),
- * never a second one in parallel. Used on the Training tab, "+" and the workout page.
+ * A workout is running: it can be ended here (finish and save, confirm pattern), never a second one started in
+ * parallel. Used on the Training tab, "+" and the workout page. There is no big "go to it" button: the mini bar (and
+ * back to it) already leads there (owner 3.12.: "zu viele Wege ins aktuelle Workout").
  */
 @Composable
-fun ColumnScope.RunningWorkoutChoice(onOpenRunning: () -> Unit, onEndRunning: () -> Unit) {
+fun ColumnScope.RunningWorkoutChoice(onEndRunning: () -> Unit) {
     val t = LocalStrings.current
     Text(t.runningWorkoutTitle, Modifier.fillMaxWidth(), style = Theme.type.caption, tone = Tone.Muted, align = TextAlign.Center)
-    PrimaryButton(t.toRunningWorkout, onClick = onOpenRunning)
     ConfirmButton(t.endRunningWorkout, onConfirm = onEndRunning, modifier = Modifier.align(Alignment.CenterHorizontally), kind = ConfirmKind.Complete)
 }

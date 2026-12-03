@@ -16,6 +16,21 @@
 | 10 | KI-Chat-Verbindungen (Claude, ChatGPT, Gemini per MCP) | 10a Backend + Konzept fertig (Nacht 3.11.), 10b App-Seite fertig (Session H, ohne Foto-Upload und Coach-Gedächtnis – kommen nach Phase 3/4); Deployment des Backends offen |
 | 11 | KI in der App ausgeblendet, „Für KI kopieren“ (Prompt für ChatGPT, Claude, Gemini) | erledigt (30.11.); Coach, Guthaben, eigener Schlüssel und Chat-Verbindungen (Phasen 4, 7, 10) ausgeblendet, Code bleibt |
 
+## Tab-Leiste sofort, „Zum laufenden Training“ weg (3.12.)
+**Erledigt:**
+- **Tabs reagieren sofort.** Bisher bewegte sich nach einem Tipp unten nichts, bis der neue Tab fertig aufgebaut war (die
+  Leiste gehört zum Screen). Jetzt markiert die Leiste den getippten Tab im nächsten Frame, der Marker gleitet schneller
+  (`snappy`), der neue Screen folgt, sobald der Marker fast angekommen ist (höchstens 8 Frames), und übernimmt ihn
+  (`TabSwitch.select`). So hält der Aufbau eines schweren Tabs den Marker nicht mitten in der Bewegung an.
+- **Großer Knopf „Zum laufenden Training“ entfernt** (Workouts-Tab, „+“, Workout-Ansicht). Ins laufende Training kommt man
+  über die Mini-Leiste; „Laufendes beenden“ bleibt.
+
+### Bitte auf dem Handy testen (Tabs, laufendes Training)
+1. Zwischen Workouts, Kalender und Profil hin- und hertippen: Der Marker unten muss im Moment des Tipps losgehen, ohne
+   Verzögerung, auch beim Kalender mit vielen Fotos.
+2. Training starten und minimieren: Unten steht kein großer Knopf „Zum laufenden Training“ mehr, nur „Es läuft schon ein
+   Training“ und „Laufendes beenden“. Die Mini-Leiste öffnet das Training.
+
 ## KI ausgeblendet, „Für KI kopieren“ (30.11.)
 **Erledigt:**
 - **Keine KI mehr in der App sichtbar.** Coach-Tab, Coach-Symbol oben rechts, Coach-Karte nach dem Training, KI-Schritt im

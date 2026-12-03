@@ -353,11 +353,10 @@ fun TemplateEditorScreen(
     language: Language = Language.DE,
     /** "last done 3 days ago" under the name (saved workouts only). */
     lastDone: String? = null,
-    /** Another workout is running: "Start" becomes the choice "to the running one / end it". */
+    /** Another workout is running: "Start" gives way to "end the running one" (the mini bar leads to it). */
     workoutRunning: Boolean = false,
     /** Starts the stored workout (pending changes are saved first). */
     onStart: (Template) -> Unit = {},
-    onToRunning: () -> Unit = {},
     onEndRunning: () -> Unit = {},
     onShare: () -> Unit = {},
     /** "Last time" of an exercise (preferably in this workout); null = never done. */
@@ -539,7 +538,7 @@ fun TemplateEditorScreen(
                 Reveal(!autosave || !typing, from = Alignment.Bottom) {
                     when {
                         !autosave -> PrimaryButton(t.save, viewModel::save, enabled = !state.loading, loading = state.saving)
-                        workoutRunning -> RunningWorkoutChoice(onToRunning, onEndRunning)
+                        workoutRunning -> RunningWorkoutChoice(onEndRunning)
                         // There from the first frame, usable once the workout is loaded. Pending changes are stored
                         // first, so the training starts from what is on screen.
                         else -> PrimaryButton(

@@ -261,7 +261,7 @@ final class ScreenshotTests: OverfitUITestCase {
         waitFor("Überspringen")
         shot("06-training-pause")
         tap("Minimieren")
-        waitFor("Zum laufenden Training")
+        waitFor("Es läuft schon ein Training")
         shot("06b-mini-leiste")
         tap("Training öffnen")
         tap("Überspringen")
@@ -321,7 +321,7 @@ final class SmokeTests: OverfitUITestCase {
         waitFor("Satz 1 abhaken").tap()
         waitFor("Überspringen")
         tap("Minimieren")
-        waitFor("Zum laufenden Training")
+        waitFor("Es läuft schon ein Training")
         tap("Training öffnen")
         waitFor("Nächsten Satz loggen")
         confirm("Beenden")
@@ -340,11 +340,11 @@ final class SmokeTests: OverfitUITestCase {
         allowNotificationsIfAsked()
         waitFor("Nächsten Satz loggen")
         swipeFromLeftEdge()
-        waitFor("Zum laufenden Training")
+        waitFor("Es läuft schon ein Training")
         tap("Übungen")
         waitFor("Eigene Übung")
         swipeFromLeftEdge()
-        waitFor("Zum laufenden Training")
+        waitFor("Es läuft schon ein Training")
     }
 
     private func swipeFromLeftEdge() {
