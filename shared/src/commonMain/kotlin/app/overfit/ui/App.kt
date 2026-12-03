@@ -98,6 +98,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.toRoute
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import app.overfit.i18n.LocalStrings
@@ -590,12 +592,13 @@ fun OverfitApp(deps: AppDependencies) {
             // The four main screens carry the bars themselves (mini workout bar, tab bar): the bars travel with their
             // screen when another one is pushed over it, instead of vanishing in one frame.
             val tabSwitch = remember { TabSwitch() }
+            val tabScope = rememberCoroutineScope()
             val currentEntry by nav.currentBackStackEntryAsState()
             // A tab screen on its way out (under the rising workout, under a pushed screen) keeps what it showed: the mini
             // bar, "running now" and the play buttons change when the user comes back, not underneath the new screen.
             val tabScreen: @Composable (Tab, NavBackStackEntry, @Composable (running: Workout?) -> Unit) -> Unit = { tab, entry, content ->
                 val running = heldUnlessCurrent(currentEntry?.id == entry.id, workoutState.workout)
-                TabScreen(tab, tabSwitch, running, deps.clock, onOpenWorkout = { nav.openWorkout() }, onSelect = { nav.selectTab(it) }) { content(running) }
+                TabScreen(tab, tabSwitch, running, deps.clock, onOpenWorkout = { nav.openWorkout() }, onSelect = { tabSwitch.select(it, tab, tabScope) { nav.selectTab(it) } }) { content(running) }
             }
             val reducedMotion = LocalReducedMotion.current
             AppScaffold(nav, hiddenFromAccessibility = coachOpen, barsHeight = { tabSwitch.barsHeight }) {
@@ -702,7 +705,6 @@ fun OverfitApp(deps: AppDependencies) {
                                 nav.navigate(WorkoutRoute) { popUpTo(StartRoute) }
                             },
                             onImport = { nav.navigate(ImportRoute) { popUpTo(StartRoute) } },
-                            onOpenRunning = { nav.openWorkout() },
                             onEndRunning = { deps.data.scope.launch { deps.workout.finish() }; nav.openWorkout() },
                         )
                     }
@@ -734,7 +736,6 @@ fun OverfitApp(deps: AppDependencies) {
                                     if (deps.workout.startFromTemplate(template)) nav.navigate(WorkoutRoute) { popUpTo(StartRoute) }
                                 }
                             },
-                            onToRunning = { nav.openWorkout() },
                             onEndRunning = { deps.data.scope.launch { deps.workout.finish() }; nav.openWorkout() },
                             onShare = { nav.navigate(ShareRoute(id)) },
                             loadLast = { deps.data.workouts.lastPerformance(it, id) },
@@ -1412,6 +1413,31 @@ internal class TabSwitch {
     var barsHeight by mutableStateOf(0.dp)
     /** Last value of each flow a tab screen shows ([collectCached]), so the tab opens with it instead of loading again. */
     val cache = mutableMapOf<String, Any?>()
+    /**
+     * Position of the marker in the tab bar (slot index). Shared by the bars of all tab screens, so the marker of the
+     * bar that was tapped starts at once and the bar of the new screen takes over mid-way instead of starting again.
+     */
+    val marker = Animatable(-1f)
+    /** The tab that was tapped and is about to open; the bar shows it as current already. */
+    var pending by mutableStateOf<Tab?>(null)
+    private var job: Job? = null
+
+    /**
+     * A tap on [tab] in the bar of [from]: the bar answers in the very next frame (marker, colours), the screen follows
+     * a frame later. Composing a tab screen can take a moment; before, nothing moved until it was done, so the bar felt
+     * stuck (owner 3.12.: "brauchen immer einen Moment, eh sie umschalten").
+     */
+    fun select(tab: Tab, from: Tab, scope: CoroutineScope, navigate: (Tab) -> Unit) {
+        if (tab == from && pending == null) return
+        job?.cancel()
+        pending = tab
+        job = scope.launch {
+            withFrameNanos { } // the frame that shows the bar with the new tab
+            withFrameNanos { } // the next one composes the new screen
+            navigate(tab)
+            pending = null
+        }
+    }
 }
 
 /**
@@ -1478,7 +1504,7 @@ private fun TabScreen(
         Column(Modifier.onSizeChanged { switch.barsHeight = with(density) { it.height.toDp() } }) {
             // A workout that ends while its bar is shown: the bar sinks away, the screen takes the room.
             RevealNotNull(runningWorkout) { MiniWorkoutBar(it, clock, onOpenWorkout) }
-            TabBar(tab, from, onSelect)
+            TabBar(tab, switch, onSelect)
         }
     }
 }
@@ -1488,14 +1514,20 @@ private fun TabScreen(
  * from ([from]) and the icons change colour as it passes, so the bar shows where you went.
  */
 @Composable
-private fun TabBar(current: Tab, from: Tab?, onSelect: (Tab) -> Unit) {
+private fun TabBar(screenTab: Tab, switch: TabSwitch, onSelect: (Tab) -> Unit) {
     val strings = LocalStrings.current
     val c = Theme.colors
     // Without the in-app AI the Coach tab is left out: positions are slots in the shown bar, not enum ordinals.
     val tabs = Tab.visible(app.overfit.ui.components.LocalAiFeatures.current)
     fun slot(tab: Tab) = tabs.indexOf(tab).coerceAtLeast(0).toFloat()
-    val position = remember { Animatable(slot(from?.takeIf { it in tabs } ?: current)) }
-    LaunchedEffect(current) { position.animateTo(slot(current), Motion.smooth()) }
+    // A tapped tab is current at once, before its screen is there ([TabSwitch.select]).
+    val current = switch.pending ?: screenTab
+    val position = switch.marker
+    LaunchedEffect(current) {
+        // First bar ever (or the AI tabs changed): the marker simply is there; afterwards it slides.
+        if (position.value < 0f || position.value > tabs.size - 1f) position.snapTo(slot(current))
+        else position.animateTo(slot(current), Motion.snappy())
+    }
     Column(Modifier.fillMaxWidth().background(c.background).windowInsetsPadding(WindowInsets.navigationBars)) {
         Hairline()
         Row(

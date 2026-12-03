@@ -46,7 +46,6 @@ fun NewWorkoutScreen(
     onCreate: () -> Unit,
     onStartEmpty: () -> Unit,
     onImport: () -> Unit,
-    onOpenRunning: () -> Unit = {},
     onEndRunning: () -> Unit = {},
 ) {
     val t = LocalStrings.current
@@ -57,7 +56,7 @@ fun NewWorkoutScreen(
         footer = {
             Reveal(workoutRunning, from = Alignment.Bottom) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-                    RunningWorkoutChoice(onOpenRunning, onEndRunning)
+                    RunningWorkoutChoice(onEndRunning)
                 }
             }
         },

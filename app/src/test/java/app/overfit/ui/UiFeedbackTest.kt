@@ -311,11 +311,13 @@ class UiFeedbackTest {
 
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("tab:PHOTOS").performClick()
-        // Step to the first frame of the calendar tab (its own tab bar shows it selected): the grid is already there.
+        // Step to the first frame of the calendar tab (the training tab's cards are gone; its bar already showed the
+        // calendar selected before, TabSwitch.select): the grid is already there.
         repeat(100) {
-            if (compose.onAllNodes(hasTestTag("tab:PHOTOS") and isSelected()).fetchSemanticsNodes().isNotEmpty()) return@repeat
+            if (compose.onAllNodesWithTag("workout-card").fetchSemanticsNodes().isEmpty()) return@repeat
             compose.mainClock.advanceTimeByFrame()
         }
+        compose.onAllNodesWithTag("workout-card").assertCountEquals(0)
         compose.onAllNodes(hasTestTag("tab:PHOTOS") and isSelected()).assertCountEquals(1)
         compose.onAllNodesWithTag("diary-grid").assertCountEquals(1)
         compose.mainClock.autoAdvance = true
@@ -351,8 +353,11 @@ class UiFeedbackTest {
         launchApp()
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("tab:PHOTOS").performClick()
-        // No transition between tabs: within 50 ms (a screen change fades for 240 ms) the training tab is gone.
-        compose.mainClock.advanceTimeBy(50)
+        // The bar answers in the next frame, before the new screen is composed (owner 3.12.: tabs felt stuck).
+        compose.mainClock.advanceTimeByFrame()
+        compose.onAllNodes(hasTestTag("tab:PHOTOS") and isSelected()).assertCountEquals(1)
+        // No transition between tabs: within 100 ms (a screen change fades for 240 ms) the training tab is gone.
+        compose.mainClock.advanceTimeBy(100)
         compose.onAllNodesWithText("Push", substring = true).assertCountEquals(0)
         compose.onAllNodesWithTag("nav-transition").assertCountEquals(0)
         compose.mainClock.autoAdvance = true

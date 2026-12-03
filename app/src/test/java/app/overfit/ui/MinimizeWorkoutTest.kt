@@ -106,7 +106,8 @@ class MinimizeWorkoutTest {
         waitForDescription("Training öffnen")
         assertNotNull(alerts.pending)
         assertNotNull(deps.workout.state.value.workout)
-        compose.onNodeWithText("Zum laufenden Training").assertIsDisplayed()
+        compose.onNodeWithText("Es läuft schon ein Training").assertIsDisplayed()
+        assertEquals(false, shown("Zum laufenden Training"))
         assertEquals(true, shown("1:", substring = true))
 
         // Browse all main screens: the bar stays
