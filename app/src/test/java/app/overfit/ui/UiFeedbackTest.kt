@@ -356,11 +356,36 @@ class UiFeedbackTest {
         // The bar answers in the next frame, before the new screen is composed (owner 3.12.: tabs felt stuck).
         compose.mainClock.advanceTimeByFrame()
         compose.onAllNodes(hasTestTag("tab:PHOTOS") and isSelected()).assertCountEquals(1)
-        // No transition between tabs: within 100 ms (a screen change fades for 240 ms) the training tab is gone.
-        compose.mainClock.advanceTimeBy(100)
+        // The screen follows once the marker is nearly there (at most 8 frames), without a transition of its own:
+        // the training tab is gone at once then, and no tap blocker (which every animated screen change has) shows.
+        compose.mainClock.advanceTimeBy(200)
         compose.onAllNodesWithText("Push", substring = true).assertCountEquals(0)
         compose.onAllNodesWithTag("nav-transition").assertCountEquals(0)
         compose.mainClock.autoAdvance = true
+    }
+
+    /** Taps in quick succession (before the first tab has opened): the last one wins, and the marker ends there. */
+    @Test
+    fun tabSwitch_rapidTaps_lastTapWins() {
+        launchApp()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("tab:PHOTOS").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.onAllNodesWithTag("tab:PROFILE")[0].performClick()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onAllNodes(hasTestTag("tab:PROFILE") and isSelected()).assertCountEquals(1)
+        compose.onAllNodesWithTag("diary-grid").assertCountEquals(0)
+
+        // Back to the tab that is still on screen while the other one is pending: stays there.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("tab:START").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        compose.onAllNodesWithTag("tab:PROFILE")[0].performClick()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onAllNodes(hasTestTag("tab:PROFILE") and isSelected()).assertCountEquals(1)
+        compose.onAllNodesWithTag("workout-card").assertCountEquals(0)
     }
 
     @Test

@@ -596,9 +596,13 @@ fun OverfitApp(deps: AppDependencies) {
             val currentEntry by nav.currentBackStackEntryAsState()
             // A tab screen on its way out (under the rising workout, under a pushed screen) keeps what it showed: the mini
             // bar, "running now" and the play buttons change when the user comes back, not underneath the new screen.
+            val currentTab = { nav.currentDestination?.let { d -> Tab.entries.firstOrNull { d.hasRoute(it.routeClass) } } }
             val tabScreen: @Composable (Tab, NavBackStackEntry, @Composable (running: Workout?) -> Unit) -> Unit = { tab, entry, content ->
-                val running = heldUnlessCurrent(currentEntry?.id == entry.id, workoutState.workout)
-                TabScreen(tab, tabSwitch, running, deps.clock, onOpenWorkout = { nav.openWorkout() }, onSelect = { tabSwitch.select(it, tab, tabScope) { nav.selectTab(it) } }) { content(running) }
+                val isCurrent = currentEntry?.id == entry.id
+                val running = heldUnlessCurrent(isCurrent, workoutState.workout)
+                TabScreen(tab, isCurrent, tabSwitch, running, deps.clock, onOpenWorkout = { nav.openWorkout() }, onSelect = { t, slot ->
+                    tabSwitch.select(t, slot, tabScope, currentTab) { nav.selectTab(it) }
+                }) { content(running) }
             }
             val reducedMotion = LocalReducedMotion.current
             AppScaffold(nav, hiddenFromAccessibility = coachOpen, barsHeight = { tabSwitch.barsHeight }) {
@@ -1423,18 +1427,22 @@ internal class TabSwitch {
     private var job: Job? = null
 
     /**
-     * A tap on [tab] in the bar of [from]: the bar answers in the very next frame (marker, colours), the screen follows
-     * a frame later. Composing a tab screen can take a moment; before, nothing moved until it was done, so the bar felt
-     * stuck (owner 3.12.: "brauchen immer einen Moment, eh sie umschalten").
+     * A tap on [tab] (at [slot] in the bar): the bar answers in the very next frame (marker, colours), the screen
+     * follows once the marker is nearly there. Composing a tab screen can take a moment; before, nothing moved until it
+     * was done, so the bar felt stuck (owner 3.12.: "brauchen immer einen Moment, eh sie umschalten"). Navigating only
+     * then keeps that moment from stopping the marker half-way. [currentTab] is the tab on screen now (null: another
+     * screen, e.g. the workout opened from the mini bar meanwhile; then the tap is dropped).
      */
-    fun select(tab: Tab, from: Tab, scope: CoroutineScope, navigate: (Tab) -> Unit) {
-        if (tab == from && pending == null) return
+    fun select(tab: Tab, slot: Float, scope: CoroutineScope, currentTab: () -> Tab?, navigate: (Tab) -> Unit) {
+        if (tab == (pending ?: currentTab())) return
         job?.cancel()
         pending = tab
         job = scope.launch {
             withFrameNanos { } // the frame that shows the bar with the new tab
-            withFrameNanos { } // the next one composes the new screen
-            navigate(tab)
+            // At most 8 frames (~130 ms): the marker of a spring is close long before it settles.
+            var frames = 0
+            while (frames < 8 && kotlin.math.abs(marker.value - slot) > 0.15f) { withFrameNanos { }; frames++ }
+            if (currentTab() != null) navigate(tab)
             pending = null
         }
     }
@@ -1470,11 +1478,13 @@ internal fun <T> heldUnlessCurrent(current: Boolean, value: T): T {
 @Composable
 private fun TabScreen(
     tab: Tab,
+    /** This screen is the current back stack entry (not one on its way out). */
+    isCurrent: Boolean,
     switch: TabSwitch,
     runningWorkout: Workout?,
     clock: () -> Long,
     onOpenWorkout: () -> Unit,
-    onSelect: (Tab) -> Unit,
+    onSelect: (Tab, slot: Float) -> Unit,
     content: @Composable () -> Unit,
 ) {
     val from = remember { switch.last?.takeIf { it != tab } }
@@ -1504,17 +1514,18 @@ private fun TabScreen(
         Column(Modifier.onSizeChanged { switch.barsHeight = with(density) { it.height.toDp() } }) {
             // A workout that ends while its bar is shown: the bar sinks away, the screen takes the room.
             RevealNotNull(runningWorkout) { MiniWorkoutBar(it, clock, onOpenWorkout) }
-            TabBar(tab, switch, onSelect)
+            TabBar(tab, isCurrent, switch, onSelect)
         }
     }
 }
 
 /**
  * The tab bar. A grey marker lies behind the current tab; after a switch it slides over from the tab the user came
- * from ([from]) and the icons change colour as it passes, so the bar shows where you went.
+ * from and the icons change colour as it passes, so the bar shows where you went. The marker is shared by the bars of
+ * all tab screens ([TabSwitch.marker]); only the bar of the current screen ([isCurrent]) moves it.
  */
 @Composable
-private fun TabBar(screenTab: Tab, switch: TabSwitch, onSelect: (Tab) -> Unit) {
+private fun TabBar(screenTab: Tab, isCurrent: Boolean, switch: TabSwitch, onSelect: (Tab, slot: Float) -> Unit) {
     val strings = LocalStrings.current
     val c = Theme.colors
     // Without the in-app AI the Coach tab is left out: positions are slots in the shown bar, not enum ordinals.
@@ -1522,11 +1533,14 @@ private fun TabBar(screenTab: Tab, switch: TabSwitch, onSelect: (Tab) -> Unit) {
     fun slot(tab: Tab) = tabs.indexOf(tab).coerceAtLeast(0).toFloat()
     // A tapped tab is current at once, before its screen is there ([TabSwitch.select]).
     val current = switch.pending ?: screenTab
-    val position = switch.marker
-    LaunchedEffect(current) {
+    // Not placed yet (first bar ever): drawn at the current tab right away, not outside the bar for a frame.
+    val position = { switch.marker.value.let { if (it < 0f) slot(current) else it } }
+    LaunchedEffect(current, isCurrent, tabs.size) {
+        if (!isCurrent) return@LaunchedEffect // a bar on its way out leaves the shared marker alone
+        val m = switch.marker
         // First bar ever (or the AI tabs changed): the marker simply is there; afterwards it slides.
-        if (position.value < 0f || position.value > tabs.size - 1f) position.snapTo(slot(current))
-        else position.animateTo(slot(current), Motion.snappy())
+        if (m.value < 0f || m.value > tabs.size - 1f) m.snapTo(slot(current))
+        else m.animateTo(slot(current), Motion.snappy())
     }
     Column(Modifier.fillMaxWidth().background(c.background).windowInsetsPadding(WindowInsets.navigationBars)) {
         Hairline()
@@ -1537,7 +1551,7 @@ private fun TabBar(screenTab: Tab, switch: TabSwitch, onSelect: (Tab) -> Unit) {
                 val height = size.height - 12.dp.toPx()
                 drawRoundRect(
                     c.surface,
-                    topLeft = Offset(slot * position.value + (slot - width) / 2, (size.height - height) / 2),
+                    topLeft = Offset(slot * position() + (slot - width) / 2, (size.height - height) / 2),
                     size = Size(width, height),
                     cornerRadius = CornerRadius(height / 2),
                 )
@@ -1549,14 +1563,14 @@ private fun TabBar(screenTab: Tab, switch: TabSwitch, onSelect: (Tab) -> Unit) {
                 // White under the marker, grey away from it. Read while drawing: the bar does not recompose while the
                 // marker slides, only the icons and labels redraw.
                 val tint = remember(tab, c) {
-                    { lerp(c.muted, c.foreground, (1f - kotlin.math.abs(position.value - slot(tab))).coerceIn(0f, 1f)) }
+                    { lerp(c.muted, c.foreground, (1f - kotlin.math.abs(position() - slot(tab))).coerceIn(0f, 1f)) }
                 }
                 Column(
                     Modifier
                         .weight(1f)
                         .semantics { selected = active }
                         .testTag("tab:${tab.name}")
-                        .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(tab) }
+                        .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(tab, slot(tab)) }
                         // Padding inside the clickable: the whole 60 dp column is the target, not just icon + label (44 dp).
                         .padding(vertical = Space.s),
                     horizontalAlignment = Alignment.CenterHorizontally,

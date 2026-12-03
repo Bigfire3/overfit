@@ -20,15 +20,16 @@
 **Erledigt:**
 - **Tabs reagieren sofort.** Bisher bewegte sich nach einem Tipp unten nichts, bis der neue Tab fertig aufgebaut war (die
   Leiste gehört zum Screen). Jetzt markiert die Leiste den getippten Tab im nächsten Frame, der Marker gleitet schneller
-  (`snappy`), der neue Screen folgt einen Frame später und übernimmt den Marker mitten in der Bewegung (`TabSwitch.select`).
+  (`snappy`), der neue Screen folgt, sobald der Marker fast angekommen ist (höchstens 8 Frames), und übernimmt ihn
+  (`TabSwitch.select`). So hält der Aufbau eines schweren Tabs den Marker nicht mitten in der Bewegung an.
 - **Großer Knopf „Zum laufenden Training“ entfernt** (Workouts-Tab, „+“, Workout-Ansicht). Ins laufende Training kommt man
-  über die Mini-Leiste; „Laufendes Training beenden“ bleibt.
+  über die Mini-Leiste; „Laufendes beenden“ bleibt.
 
 ### Bitte auf dem Handy testen (Tabs, laufendes Training)
 1. Zwischen Workouts, Kalender und Profil hin- und hertippen: Der Marker unten muss im Moment des Tipps losgehen, ohne
    Verzögerung, auch beim Kalender mit vielen Fotos.
 2. Training starten und minimieren: Unten steht kein großer Knopf „Zum laufenden Training“ mehr, nur „Es läuft schon ein
-   Training“ und „Laufendes Training beenden“. Die Mini-Leiste öffnet das Training.
+   Training“ und „Laufendes beenden“. Die Mini-Leiste öffnet das Training.
 
 ## KI ausgeblendet, „Für KI kopieren“ (30.11.)
 **Erledigt:**
