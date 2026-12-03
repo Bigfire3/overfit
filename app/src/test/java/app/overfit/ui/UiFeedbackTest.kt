@@ -356,6 +356,12 @@ class UiFeedbackTest {
         // The bar answers in the next frame, before the new screen is composed (owner 3.12.: tabs felt stuck).
         compose.mainClock.advanceTimeByFrame()
         compose.onAllNodes(hasTestTag("tab:PHOTOS") and isSelected()).assertCountEquals(1)
+        // Frame by frame until the calendar is there: the training tab is never shown selected again (review finding:
+        // the old bar flickered back for a frame when navigation caught up).
+        repeat(30) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.onAllNodes(hasTestTag("tab:START") and isSelected()).assertCountEquals(0)
+        }
         // The screen follows once the marker is nearly there (at most 8 frames), without a transition of its own:
         // the training tab is gone at once then, and no tap blocker (which every animated screen change has) shows.
         compose.mainClock.advanceTimeBy(200)

@@ -2079,7 +2079,8 @@ jetzt hilf mir mal hier und die KI dann wirklich was ändern kann am Workout.“
   aktuellen Tab trifft, entscheidet der Navigationsstand (nicht die Leiste, die beim Wechsel noch einen Frame stehen
   kann); ist inzwischen ein anderer Screen offen (Training über die Mini-Leiste), entfällt der Wechsel.
   Gegencheck (Sonnet): schneller Doppeltipp, zwei Leisten am selben Marker, Startwert −1 und Mini-Leiste im
-  Wartefenster behoben; Test `tabSwitch_rapidTaps_lastTapWins`.
+  Wartefenster behoben; Test `tabSwitch_rapidTaps_lastTapWins`. Zweiter Gegencheck: `pending` löscht erst die neue,
+  aktuelle Leiste (`TabSwitch.settle`), sonst zeigte die alte einen Frame lang wieder ihren Tab (Test prüft jeden Frame).
 - **Fabian (3.12.):** „Der große ‚Go to running workout‘-Button kann auch weg, es gibt sonst zu viele Wege ins aktuelle
   Workout.“ `RunningWorkoutChoice` zeigt nur noch den Hinweis und „Laufendes beenden“. Der Weg ins Training ist
   die Mini-Leiste (auf Tab-Screens) bzw. Zurück zu ihr.

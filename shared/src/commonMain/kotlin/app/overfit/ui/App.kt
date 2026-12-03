@@ -1442,9 +1442,19 @@ internal class TabSwitch {
             // At most 8 frames (~130 ms): the marker of a spring is close long before it settles.
             var frames = 0
             while (frames < 8 && kotlin.math.abs(marker.value - slot) > 0.15f) { withFrameNanos { }; frames++ }
-            if (currentTab() != null) navigate(tab)
-            pending = null
+            val now = currentTab()
+            if (now == null || now == tab) { pending = null; return@launch }
+            navigate(tab)
+            // Cleared by the bar of the new screen once it is the current one (see [settle]): cleared here, the old
+            // bar would show its own tab again for the frame until navigation has caught up. Safety net if it never does.
+            repeat(6) { withFrameNanos { } }
+            if (pending == tab) pending = null
         }
+    }
+
+    /** The bar of [screenTab] is the current one: a tap that led here is done. */
+    fun settle(screenTab: Tab) {
+        if (pending == screenTab) pending = null
     }
 }
 
@@ -1532,7 +1542,9 @@ private fun TabBar(screenTab: Tab, isCurrent: Boolean, switch: TabSwitch, onSele
     val tabs = Tab.visible(app.overfit.ui.components.LocalAiFeatures.current)
     fun slot(tab: Tab) = tabs.indexOf(tab).coerceAtLeast(0).toFloat()
     // A tapped tab is current at once, before its screen is there ([TabSwitch.select]).
-    val current = switch.pending ?: screenTab
+    // A bar on its way out keeps the tab it showed last (the one that was tapped), not its own again.
+    val current = heldUnlessCurrent(isCurrent, switch.pending ?: screenTab)
+    if (isCurrent) SideEffect { switch.settle(screenTab) }
     // Not placed yet (first bar ever): drawn at the current tab right away, not outside the bar for a frame.
     val position = { switch.marker.value.let { if (it < 0f) slot(current) else it } }
     LaunchedEffect(current, isCurrent, tabs.size) {
