@@ -2084,3 +2084,21 @@ jetzt hilf mir mal hier und die KI dann wirklich was ändern kann am Workout.“
 - **Fabian (3.12.):** „Der große ‚Go to running workout‘-Button kann auch weg, es gibt sonst zu viele Wege ins aktuelle
   Workout.“ `RunningWorkoutChoice` zeigt nur noch den Hinweis und „Laufendes beenden“. Der Weg ins Training ist
   die Mini-Leiste (auf Tab-Screens) bzw. Zurück zu ihr.
+
+## Kalender: Wochen absteigend (12.12.)
+- **Fabian (12.12.):** „Die Tage im Kalender sollen andersherum zählen, so dass man nicht springen muss. Also die Tage bei
+  Monatswechsel nah beieinander liegen.“ Die Monate standen schon neueste zuerst, innerhalb eines Monats liefen die Wochen
+  aber aufwärts (1. oben); der 1. Dezember und der 30. November lagen einen ganzen Monat auseinander. Jetzt stehen auch die
+  Wochen neueste zuerst (`DiaryCalendar.monthWeeksNewestFirst`), innerhalb einer Woche bleiben die Wochentage in ihren
+  Spalten (Mo–So bzw. So–Sa), damit die Kopfzeile mit den Wochentagen weiter stimmt. Die Listenansicht war schon absteigend.
+  Verworfen: Monate chronologisch (ältester oben, heute unten) – hätte die Zukunftsmonate oben und den Einstieg beim
+  aktuellen Monat umgedreht, gefragt war die Zählrichtung der Tage.
+- **Heute bleibt im Blick (Gegencheck):** Am Monatsanfang steht die Woche mit heute jetzt unten im Monatsblock, unter
+  Gewichtskarte und Statistikzeile; auf kleinen Handys lag sie beim Öffnen unter dem Rand (vorher galt das am
+  Monatsende). Der Kalender misst die Woche mit heute und den sichtbaren Bereich und scrollt nach dem ersten Layout
+  einmal genau so weit, dass die Woche ganz zu sehen ist (die Kopfzeilen bleiben, wo Platz ist). „Heute“ erscheint,
+  sobald diese Woche nicht ganz zu sehen ist, und führt zu ihr. Zweiter Gegencheck: Die Korrektur folgt dem Layout
+  Frame für Frame, bis es drei Frames ruhig ist (nach dem Laden fährt die Wochentagszeile ein und macht das Raster
+  kürzer; vorher landete die Woche 16 dp zu tief und „Heute“ blieb stehen), ein Finger auf dem Raster beendet sie
+  sofort. Ob sie gelaufen ist, wird mit der Scrollposition gespeichert (`rememberSaveable`): zurück vom Tag oder aus
+  einem anderen Tab springt nichts gegen die Position des Nutzers.

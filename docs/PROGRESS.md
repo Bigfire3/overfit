@@ -16,6 +16,21 @@
 | 10 | KI-Chat-Verbindungen (Claude, ChatGPT, Gemini per MCP) | 10a Backend + Konzept fertig (Nacht 3.11.), 10b App-Seite fertig (Session H, ohne Foto-Upload und Coach-Gedächtnis – kommen nach Phase 3/4); Deployment des Backends offen |
 | 11 | KI in der App ausgeblendet, „Für KI kopieren“ (Prompt für ChatGPT, Claude, Gemini) | erledigt (30.11.); Coach, Guthaben, eigener Schlüssel und Chat-Verbindungen (Phasen 4, 7, 10) ausgeblendet, Code bleibt |
 
+## Kalender: Wochen absteigend, Monatswechsel liegt zusammen (12.12.)
+**Erledigt:**
+- Im Kalender stehen die Wochen eines Monats jetzt wie die Monate mit der neuesten oben (31. oben, 1. unten). Der 1. eines
+  Monats liegt damit direkt über dem letzten Tag des Vormonats, man muss beim Monatswechsel nicht mehr springen. Die
+  Spalten Mo–So bleiben. (`DiaryCalendar.monthWeeksNewestFirst`, Test in `DiaryCalendarTest`, Screenshot
+  `docs/screenshots/kalender-absteigend/`.) Nebenbei: Screenshot-Tour ohne den ausgeblendeten Coach-Tab.
+- Steht die Woche mit heute unter dem Rand (Monatsanfang, kleines Handy), scrollt der Kalender beim Öffnen genau so weit,
+  dass sie zu sehen ist; „Heute“ führt ebenfalls zu dieser Woche und erscheint, sobald sie nicht ganz zu sehen ist
+  (`CalendarTodayInViewTest`, Screenshot `kalender-monatsanfang-dunkel.png`).
+
+### Bitte auf dem Handy testen (Kalender)
+1. Kalender öffnen: Oben im Monat stehen die letzten Tage (28–31), unten der 1. Direkt darunter beginnt der Vormonat
+   mit seinem letzten Tag. Heute ist beim Öffnen zu sehen, auch am 1. eines Monats.
+2. Einen Tag antippen: Es öffnet sich der richtige Tag.
+
 ## Tab-Leiste sofort, „Zum laufenden Training“ weg (3.12.)
 **Erledigt:**
 - **Tabs reagieren sofort.** Bisher bewegte sich nach einem Tipp unten nichts, bis der neue Tab fertig aufgebaut war (die
