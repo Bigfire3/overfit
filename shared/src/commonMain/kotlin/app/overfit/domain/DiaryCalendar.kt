@@ -30,6 +30,14 @@ object DiaryCalendar {
         return cells
     }
 
+    /**
+     * The weeks of one month as the calendar tab shows them: newest week on top, each week in weekday order. The months
+     * are newest first too, so the 1st of a month sits right above the last day of the month before; counting the
+     * other way round (1st on top) put the two days a whole month apart (owner 12.12.: "nicht springen müssen").
+     */
+    fun monthWeeksNewestFirst(year: Int, month: Int, weekStart: DayOfWeek): List<List<LocalDate?>> =
+        monthGrid(year, month, weekStart).chunked(7).reversed()
+
     /** Months always shown besides the current one, even when empty (BeReal-style memories). */
     const val MIN_MONTHS_BACK = 3
 

@@ -37,6 +37,18 @@ class DiaryCalendarTest {
         assertEquals(LocalDate(2026, 12, 31), dec.last { it != null })
     }
 
+    @Test fun weeksNewestFirst_turnOfTheMonthLiesTogether() {
+        val dec = DiaryCalendar.monthWeeksNewestFirst(2026, 12, DayOfWeek.MONDAY)
+        val nov = DiaryCalendar.monthWeeksNewestFirst(2026, 11, DayOfWeek.MONDAY)
+        // Top row of December holds the 31st, its bottom row the 1st; November below starts with the 30th.
+        assertEquals(LocalDate(2026, 12, 31), dec.first().last { it != null })
+        assertEquals(LocalDate(2026, 12, 1), dec.last().first { it != null })
+        assertEquals(LocalDate(2026, 11, 30), nov.first().last { it != null })
+        // Inside a week the weekdays keep their columns (Mon … Sun).
+        assertEquals(listOf(LocalDate(2026, 11, 23), LocalDate(2026, 11, 24)), nov[1].take(2))
+        assertEquals(DiaryCalendar.monthGrid(2026, 12, DayOfWeek.MONDAY).size, dec.sumOf { it.size })
+    }
+
     @Test fun monthsNewestFirstAcrossYears() {
         val months = DiaryCalendar.months(LocalDate(2025, 11, 20), LocalDate(2026, 2, 3))
         assertEquals(listOf(2026 to 2, 2026 to 1, 2025 to 12, 2025 to 11), months)

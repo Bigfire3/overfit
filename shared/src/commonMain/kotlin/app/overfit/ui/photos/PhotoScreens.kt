@@ -456,14 +456,15 @@ private fun MonthBlock(
     onDay: (LocalDate, DiaryDay?) -> Unit,
 ) {
     val p = LocalStrings.current.photos
-    val cells = remember(year, month, weekStart) { DiaryCalendar.monthGrid(year, month, weekStart) }
+    // Newest week on top, like the months: the turn of the month lies close together, nothing to jump over.
+    val weeks = remember(year, month, weekStart) { DiaryCalendar.monthWeeksNewestFirst(year, month, weekStart) }
     Column(Modifier.fillMaxWidth()) {
         Text(
             p.monthHeader(month, year),
             Modifier.padding(top = Space.m, bottom = Space.s),
             style = Theme.type.label,
         )
-        cells.chunked(7).forEach { week ->
+        weeks.forEach { week ->
             // One height for the whole week (square tile from the cell width plus fixed chrome), so every cell – and its
             // marker row – lines up to the pixel; a size per cell would round differently for 43 vs 44 px wide cells.
             Row(

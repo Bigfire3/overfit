@@ -2084,3 +2084,12 @@ jetzt hilf mir mal hier und die KI dann wirklich was ändern kann am Workout.“
 - **Fabian (3.12.):** „Der große ‚Go to running workout‘-Button kann auch weg, es gibt sonst zu viele Wege ins aktuelle
   Workout.“ `RunningWorkoutChoice` zeigt nur noch den Hinweis und „Laufendes beenden“. Der Weg ins Training ist
   die Mini-Leiste (auf Tab-Screens) bzw. Zurück zu ihr.
+
+## Kalender: Wochen absteigend (12.12.)
+- **Fabian (12.12.):** „Die Tage im Kalender sollen andersherum zählen, so dass man nicht springen muss. Also die Tage bei
+  Monatswechsel nah beieinander liegen.“ Die Monate standen schon neueste zuerst, innerhalb eines Monats liefen die Wochen
+  aber aufwärts (1. oben); der 1. Dezember und der 30. November lagen einen ganzen Monat auseinander. Jetzt stehen auch die
+  Wochen neueste zuerst (`DiaryCalendar.monthWeeksNewestFirst`), innerhalb einer Woche bleiben die Wochentage in ihren
+  Spalten (Mo–So bzw. So–Sa), damit die Kopfzeile mit den Wochentagen weiter stimmt. Die Listenansicht war schon absteigend.
+  Verworfen: Monate chronologisch (ältester oben, heute unten) – hätte die Zukunftsmonate oben und den Einstieg beim
+  aktuellen Monat umgedreht, gefragt war die Zählrichtung der Tage.
