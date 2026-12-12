@@ -2093,3 +2093,8 @@ jetzt hilf mir mal hier und die KI dann wirklich was ändern kann am Workout.“
   Spalten (Mo–So bzw. So–Sa), damit die Kopfzeile mit den Wochentagen weiter stimmt. Die Listenansicht war schon absteigend.
   Verworfen: Monate chronologisch (ältester oben, heute unten) – hätte die Zukunftsmonate oben und den Einstieg beim
   aktuellen Monat umgedreht, gefragt war die Zählrichtung der Tage.
+- **Heute bleibt im Blick (Gegencheck):** Am Monatsanfang steht die Woche mit heute jetzt unten im Monatsblock, unter
+  Gewichtskarte und Statistikzeile; auf kleinen Handys lag sie beim Öffnen unter dem Rand (vorher galt das am
+  Monatsende). Der Kalender misst die Woche mit heute und den sichtbaren Bereich und scrollt nach dem ersten Layout
+  einmal genau so weit, dass die Woche ganz zu sehen ist (die Kopfzeilen bleiben, wo Platz ist). „Heute“ erscheint,
+  sobald diese Woche nicht ganz zu sehen ist, und führt zu ihr.

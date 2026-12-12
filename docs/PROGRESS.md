@@ -22,10 +22,13 @@
   Monats liegt damit direkt über dem letzten Tag des Vormonats, man muss beim Monatswechsel nicht mehr springen. Die
   Spalten Mo–So bleiben. (`DiaryCalendar.monthWeeksNewestFirst`, Test in `DiaryCalendarTest`, Screenshot
   `docs/screenshots/kalender-absteigend/`.) Nebenbei: Screenshot-Tour ohne den ausgeblendeten Coach-Tab.
+- Steht die Woche mit heute unter dem Rand (Monatsanfang, kleines Handy), scrollt der Kalender beim Öffnen genau so weit,
+  dass sie zu sehen ist; „Heute“ führt ebenfalls zu dieser Woche und erscheint, sobald sie nicht ganz zu sehen ist
+  (`CalendarTodayInViewTest`, Screenshot `kalender-monatsanfang-dunkel.png`).
 
 ### Bitte auf dem Handy testen (Kalender)
 1. Kalender öffnen: Oben im Monat stehen die letzten Tage (28–31), unten der 1. Direkt darunter beginnt der Vormonat
-   mit seinem letzten Tag. Heute ist ohne Scrollen sichtbar.
+   mit seinem letzten Tag. Heute ist beim Öffnen zu sehen, auch am 1. eines Monats.
 2. Einen Tag antippen: Es öffnet sich der richtige Tag.
 
 ## Tab-Leiste sofort, „Zum laufenden Training“ weg (3.12.)

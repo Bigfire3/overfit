@@ -1,5 +1,14 @@
 package app.overfit.ui.photos
 
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.animateScrollBy
 import app.overfit.ui.components.FloatingCard
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -151,6 +160,22 @@ fun PhotosScreen(
     val months = remember(days, today) { DiaryCalendar.months(days.keys.filter { it <= today }.minOrNull(), today, DiaryCalendar.MONTHS_AHEAD) }
     val todayIndex = months.indexOf(today.year to today.monthNumber).coerceAtLeast(0)
     val gridState = rememberLazyListState(initialFirstVisibleItemIndex = todayIndex)
+    // The week with today and the grid's visible area (root coordinates, unclipped); null while not laid out. The weeks
+    // run newest first, so early in a month today's week is the last row of the block and can lie below the edge.
+    var todayWeek by remember { mutableStateOf<Rect?>(null) }
+    var gridArea by remember { mutableStateOf<Rect?>(null) }
+    var todayPlaced by remember { mutableStateOf(false) }
+    val todayMargin = with(LocalDensity.current) { Space.m.toPx() }
+    /** How far to scroll so the week with today is fully in view: > 0 down, < 0 up, 0 in view, null not laid out. */
+    fun todayDelta(): Float? {
+        val week = todayWeek ?: return null
+        val area = gridArea ?: return null
+        return when {
+            week.bottom + todayMargin > area.bottom -> week.bottom + todayMargin - area.bottom
+            week.top < area.top -> week.top - area.top - todayMargin
+            else -> 0f
+        }
+    }
     val listState = rememberLazyListState()
     val jumpScope = rememberCoroutineScope()
     val streak = remember(days, today, weekStart) {
@@ -164,8 +189,24 @@ fun PhotosScreen(
     val awayFromToday by remember(asList, todayIndex) {
         derivedStateOf {
             if (asList) listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
-            else gridState.firstVisibleItemIndex.let { it < todayIndex || it > todayIndex + HEAD_ITEMS }
+            // Grid: once placed, "away" means the week with today is not fully in view (or not even composed).
+            else todayPlaced && (todayDelta()?.let { kotlin.math.abs(it) > 1f } ?: true)
         }
+    }
+    // On opening, the grid starts on the head items above the current month; if the week with today lies below the
+    // edge, it scrolls just that far, once, right after the first layout (head stays in view where it fits).
+    LaunchedEffect(loaded, asList) {
+        if (!loaded || asList || todayPlaced) return@LaunchedEffect
+        repeat(5) {
+            val delta = todayDelta()
+            if (delta != null) {
+                if (delta > 0f) gridState.scrollBy(delta)
+                todayPlaced = true
+                return@LaunchedEffect
+            }
+            withFrameNanos { }
+        }
+        todayPlaced = true
     }
     // Days without a photo fade back while photos are being picked (read in the draw phase of each cell).
     val selectDim = animateFloatAsState(if (selecting) 0.4f else 1f, Motion.snappy(), label = "selectDim")
@@ -245,11 +286,16 @@ fun PhotosScreen(
                                                 }
                                             } else if (reducedMotion) {
                                                 gridState.scrollToItem(todayIndex)
+                                                withFrameNanos { }
+                                                todayDelta()?.takeIf { it > 0f }?.let { gridState.scrollBy(it) }
                                             } else {
                                                 val at = gridState.firstVisibleItemIndex
                                                 if (at < todayIndex - 2) gridState.scrollToItem(todayIndex - 1)
                                                 else if (at > todayIndex + HEAD_ITEMS + 2) gridState.scrollToItem(todayIndex + HEAD_ITEMS + 1)
                                                 gridState.animateScrollToItem(todayIndex)
+                                                // Then on to the week with today, as on opening.
+                                                withFrameNanos { }
+                                                todayDelta()?.takeIf { it > 0f }?.let { gridState.animateScrollBy(it) }
                                             }
                                         }
                                     })
@@ -294,7 +340,10 @@ fun PhotosScreen(
                         }
                     }
                 }
-                false -> LazyColumn(Modifier.fillMaxSize().testTag(DIARY_GRID_TAG), state = gridState, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
+                false -> LazyColumn(
+                    Modifier.fillMaxSize().testTag(DIARY_GRID_TAG)
+                        .onGloballyPositioned { gridArea = Rect(it.positionInRoot(), it.size.toSize()) },
+                    state = gridState, verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                     items(
                         months.size + HEAD_ITEMS,
                         key = { i ->
@@ -309,7 +358,7 @@ fun PhotosScreen(
                             Head(i - todayIndex, grid = true)
                         } else {
                             val (year, month) = months[if (i < todayIndex) i else i - HEAD_ITEMS]
-                            MonthBlock(year, month, weekStart, days, today, valid, selecting, dim, unit, language) { date, day ->
+                            MonthBlock(year, month, weekStart, days, today, valid, selecting, dim, unit, language, { todayWeek = it }) { date, day ->
                                 val last = day?.photos?.lastOrNull()
                                 if (selecting) {
                                     if (last != null) {
@@ -453,6 +502,8 @@ private fun MonthBlock(
     dim: () -> Float,
     unit: WeightUnit,
     language: Language,
+    /** Bounds of the week with today (root coordinates, unclipped) while this block shows it; null when it goes. */
+    onTodayWeek: (Rect?) -> Unit,
     onDay: (LocalDate, DiaryDay?) -> Unit,
 ) {
     val p = LocalStrings.current.photos
@@ -465,10 +516,14 @@ private fun MonthBlock(
             style = Theme.type.label,
         )
         weeks.forEach { week ->
+            val hasToday = today in week
+            if (hasToday) DisposableEffect(Unit) { onDispose { onTodayWeek(null) } }
             // One height for the whole week (square tile from the cell width plus fixed chrome), so every cell – and its
             // marker row – lines up to the pixel; a size per cell would round differently for 43 vs 44 px wide cells.
             Row(
-                Modifier.fillMaxWidth().padding(bottom = CELL_GAP).layout { measurable, constraints ->
+                Modifier.fillMaxWidth().padding(bottom = CELL_GAP)
+                    .then(if (hasToday) Modifier.onGloballyPositioned { onTodayWeek(Rect(it.positionInRoot(), it.size.toSize())) } else Modifier)
+                    .layout { measurable, constraints ->
                     val cellWidth = (constraints.maxWidth - 6 * CELL_GAP.roundToPx()) / 7f
                     // The tile is square (as wide as the cell), the rest is the fixed chrome.
                     val h = (cellWidth + CELL_CHROME.toPx()).roundToInt()

@@ -95,5 +95,9 @@ class CalendarListShotTest {
 
     @Test fun workoutsDark() = shot(Language.DE, "workouts-dunkel") { WorkoutsTab(Language.DE) }
     @Test fun calendarDark() = shot(Language.DE, "kalender-dunkel") { PhotosScreen(photos, history, Language.DE, today, {}, { _, _ -> }) }
+    /** 1 Nov (six rows, today in the bottom one, weeks newest first): opens with today's week in view. */
+    @Test fun calendarFirstOfMonthDark() = shot(Language.DE, "kalender-monatsanfang-dunkel") {
+        PhotosScreen(photos, history, Language.DE, LocalDate(2026, 11, 1), {}, { _, _ -> }, weights = listOf(app.overfit.domain.WeightEntry("2026-10-20", 82.0)))
+    }
     @Test fun listDark() = shot(Language.DE, "kalender-liste-dunkel") { PhotosScreen(photos, history, Language.DE, today, {}, { _, _ -> }, listView = true) }
 }
