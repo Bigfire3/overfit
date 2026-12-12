@@ -12,6 +12,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.unit.dp
 import app.overfit.domain.Language
 import app.overfit.domain.WeightEntry
@@ -69,7 +71,7 @@ class CalendarTodayInViewTest {
         open(LocalDate(2026, 11, 1), Language.DE)
         assertTodayFullyInView()
         compose.onNodeWithTag(TODAY_MARKER_TAG, useUnmergedTree = true).assertIsDisplayed()
-        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(TODAY_BUTTON_TAG)).fetchSemanticsNodes().isEmpty() }
+        assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasTestTag(TODAY_BUTTON_TAG)).fetchSemanticsNodes().isEmpty())
 
         // Far away (into older months): "Heute" appears and leads back to the week with today.
         repeat(4) { compose.onNodeWithTag(DIARY_GRID_TAG).performTouchInput { swipeUp() } }
@@ -77,6 +79,51 @@ class CalendarTodayInViewTest {
         compose.onNodeWithTag(TODAY_BUTTON_TAG).performClick()
         compose.waitForIdle()
         assertTodayFullyInView()
+    }
+
+    /** Data arrives a moment later (first opening, nothing cached): the weekday row slides in, today's week still ends in view. */
+    @Test fun lateData_todayStillFullyInView_noTodayButton() {
+        val loaded = mutableStateOf(false)
+        compose.setContent {
+            OverfitTheme {
+                CompositionLocalProvider(LocalStrings provides stringsFor(Language.DE)) {
+                    Box(Modifier.fillMaxSize().background(Theme.colors.background)) {
+                        PhotosScreen(
+                            if (loaded.value) emptyList() else null, if (loaded.value) emptyList() else null, Language.DE,
+                            LocalDate(2026, 11, 1), {}, { _, _ -> }, weights = listOf(WeightEntry("2026-10-20", 82.0)),
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        loaded.value = true
+        compose.waitForIdle()
+        assertTodayFullyInView()
+        assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasTestTag(TODAY_BUTTON_TAG)).fetchSemanticsNodes().isEmpty())
+    }
+
+    /** Back from a day or another tab (state restored): the grid stays where the user left it, no new correction. */
+    @Test fun restoredState_keepsTheUsersScrollPosition() {
+        val restore = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        restore.setContent {
+            OverfitTheme {
+                CompositionLocalProvider(LocalStrings provides stringsFor(Language.DE)) {
+                    Box(Modifier.fillMaxSize().background(Theme.colors.background)) {
+                        PhotosScreen(emptyList(), emptyList(), Language.DE, LocalDate(2026, 11, 1), {}, { _, _ -> }, weights = listOf(WeightEntry("2026-10-20", 82.0)))
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        // Up a little: the week with today slides partly under the edge.
+        compose.onNodeWithTag(DIARY_GRID_TAG).performTouchInput { swipeDown(startY = centerY, endY = centerY + 150f) }
+        compose.waitForIdle()
+        val before = compose.onNodeWithTag(TODAY_MARKER_TAG, useUnmergedTree = true).getBoundsInRoot().top
+        restore.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        val after = compose.onNodeWithTag(TODAY_MARKER_TAG, useUnmergedTree = true).getBoundsInRoot().top
+        assertTrue("before $before, after $after", kotlin.math.abs((after - before).value) < 1f)
     }
 
     @Test fun firstOfMonth_sundayFirst_opensWithTodayInView() {

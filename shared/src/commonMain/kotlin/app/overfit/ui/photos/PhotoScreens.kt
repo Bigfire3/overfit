@@ -164,7 +164,8 @@ fun PhotosScreen(
     // run newest first, so early in a month today's week is the last row of the block and can lie below the edge.
     var todayWeek by remember { mutableStateOf<Rect?>(null) }
     var gridArea by remember { mutableStateOf<Rect?>(null) }
-    var todayPlaced by remember { mutableStateOf(false) }
+    // Saved with the scroll position: back from a day or another tab, the grid is where the user left it, no new correction.
+    var todayPlaced by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val todayMargin = with(LocalDensity.current) { Space.m.toPx() }
     /** How far to scroll so the week with today is fully in view: > 0 down, < 0 up, 0 in view, null not laid out. */
     fun todayDelta(): Float? {
@@ -194,16 +195,21 @@ fun PhotosScreen(
         }
     }
     // On opening, the grid starts on the head items above the current month; if the week with today lies below the
-    // edge, it scrolls just that far, once, right after the first layout (head stays in view where it fits).
+    // edge, it scrolls just that far (head stays in view where it fits). It follows the layout frame by frame until it
+    // has settled (the weekday row slides in after loading and makes the grid shorter), so the week never ends up a bit
+    // under the edge; a finger on the grid ends it at once. Once per screen, not again on coming back.
     LaunchedEffect(loaded, asList) {
         if (!loaded || asList || todayPlaced) return@LaunchedEffect
-        repeat(5) {
+        var lastArea: Rect? = null
+        var calm = 0
+        for (frame in 0 until 90) { // at most ~1.5 s, the slide-in takes far less
+            if (gridState.isScrollInProgress) break // the user scrolls: their position wins
             val delta = todayDelta()
-            if (delta != null) {
-                if (delta > 0f) gridState.scrollBy(delta)
-                todayPlaced = true
-                return@LaunchedEffect
-            }
+            if (delta != null && delta > 0.5f) gridState.scrollBy(delta)
+            val area = gridArea
+            calm = if (delta != null && area != null && area == lastArea) calm + 1 else 0
+            if (calm >= 3) break // three frames without change: settled
+            lastArea = area
             withFrameNanos { }
         }
         todayPlaced = true
