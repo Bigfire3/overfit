@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
@@ -35,8 +36,8 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * The bottom bar on a narrow phone (360 dp): three tabs (four with the in-app AI; no History any more), each label one word on
- * one line without being cut off, in German and English. With `SCREENSHOT_DIR` set it also saves the screen
+ * The bottom bar on a narrow phone (360 dp): three tabs (four with the in-app AI; no History any more), icons only (13.12.),
+ * each named for screen readers, in German and English. With `SCREENSHOT_DIR` set it also saves the screen
  * in German and English (evidence for the tab icons).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -78,20 +79,12 @@ class TabBarTest {
         assertEquals(ai, compose.onAllNodes(hasTestTag("tab:COACH")).fetchSemanticsNodes().isNotEmpty())
         for ((tab, label) in shown.zip(labels)) {
             val node = compose.onAllNodes(hasTestTag("tab:${tab.name}"))[0].fetchSemanticsNode()
+            // Icons only (13.12.): no text under the icon, the name is the tab's description for screen readers.
+            assertEquals("description of tab ${tab.name}", listOf(label), node.config.getOrElseNullable(SemanticsProperties.ContentDescription) { null })
             val texts = compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes()
                 .filter { t -> generateSequence(t.parent) { it.parent }.any { it.id == node.id } }
-            assertEquals("label $label in tab ${tab.name}", 1, texts.size)
-            val layouts = mutableListOf<TextLayoutResult>()
-            texts[0].config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
-            assertEquals("$label on one line", 1, layouts.single().lineCount)
-            val l = layouts.single()
-            // Natural text width against the tab's width (hasVisualOverflow/didOverflowWidth are unreliable here:
-            // Robolectric reports an overflow for labels that are fully drawn, see the screenshot).
-            val natural = l.multiParagraph.intrinsics.maxIntrinsicWidth
-            assertTrue("$label ($natural px) fits its tab (${node.size.width} px)", natural <= node.size.width)
-            assertFalse("$label ellipsized", l.isLineEllipsized(0))
-            assertEquals("$label fully visible", label.length, l.getLineEnd(0, visibleEnd = true))
-            // The whole tab column is the touch target (padding inside the clickable): at least 48 dp high.
+            assertEquals("no label text in tab ${tab.name}", 0, texts.size)
+            // The whole tab box is the touch target (padding inside the clickable): at least 48 dp high.
             val minPx = 48 * ApplicationProvider.getApplicationContext<android.content.Context>().resources.displayMetrics.density
             assertTrue("tab ${tab.name} is ${node.size.height} px high, needs ≥ $minPx", node.size.height >= minPx)
         }

@@ -16,6 +16,17 @@
 | 10 | KI-Chat-Verbindungen (Claude, ChatGPT, Gemini per MCP) | 10a Backend + Konzept fertig (Nacht 3.11.), 10b App-Seite fertig (Session H, ohne Foto-Upload und Coach-Gedächtnis – kommen nach Phase 3/4); Deployment des Backends offen |
 | 11 | KI in der App ausgeblendet, „Für KI kopieren“ (Prompt für ChatGPT, Claude, Gemini) | erledigt (30.11.); Coach, Guthaben, eigener Schlüssel und Chat-Verbindungen (Phasen 4, 7, 10) ausgeblendet, Code bleibt |
 
+## Tab-Leiste nur mit Icons (13.12.)
+**Erledigt:**
+- Unten stehen nur noch die Icons, ohne Text darunter. Der Name bleibt für Screenreader (TalkBack/VoiceOver) als
+  Beschreibung jedes Tabs; jeder Tab ist weiter mindestens 48 dp hoch (56 dp). `TabBarTest` prüft: kein Text, Name als
+  Beschreibung, Höhe. Screenshot `docs/screenshots/tabbar-nur-icons/`.
+- Nebenbei: `LastTimeAndRenameTest` legte sein Training „vor einer Stunde“ an und scheiterte in der ersten Stunde nach
+  Mitternacht (das Training lag dann auf gestern). Jetzt nie vor Mitternacht.
+
+### Bitte auf dem Handy testen (Tab-Leiste)
+1. Unten drei Icons ohne Text, das aktive liegt auf der grauen Pille. Tippen wechselt wie bisher.
+
 ## Kalender: Wochen absteigend, Monatswechsel liegt zusammen (12.12.)
 **Erledigt:**
 - Im Kalender stehen die Wochen eines Monats jetzt wie die Monate mit der neuesten oben (31. oben, 1. unten). Der 1. eines

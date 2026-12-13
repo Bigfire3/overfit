@@ -1,6 +1,8 @@
 package app.overfit.ui
 
+import kotlinx.datetime.atStartOfDayIn
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnySibling
@@ -104,7 +106,11 @@ class LastTimeAndRenameTest {
             data.importer.addSamples()
             val push = data.templates.templates.first().first { it.name == "Push" }
             val template = data.templates.get(push.id)!!
-            var w = Workout.fromTemplate(template, System.currentTimeMillis() - 3_600_000, id = "past")
+            // An hour ago, but never before today's midnight: shortly after midnight "an hour ago" was yesterday, and
+            // the calendar day opened below (today) had no training.
+            val midnight = realToday().atStartOfDayIn(kotlinx.datetime.TimeZone.currentSystemDefault()).toEpochMilliseconds()
+            val start = maxOf(System.currentTimeMillis() - 3_600_000, midnight + 60_000)
+            var w = Workout.fromTemplate(template, start, id = "past")
             val sets = w.exercises[0].sets
             w = w.setValues(sets[0].id, SetValues(62.5, 8)).completeSet(sets[0].id, w.startedAt + 60_000)
             w = w.setValues(sets[1].id, SetValues(65.0, 6)).completeSet(sets[1].id, w.startedAt + 120_000)
@@ -137,7 +143,7 @@ class LastTimeAndRenameTest {
         compose.waitForTrainingTab()
 
         // 2. Calendar → day → training: tap the name, rename, save.
-        compose.onAllNodes(hasText("Kalender") and hasClickAction())[0].performClick()
+        compose.onAllNodes(hasContentDescription("Kalender") and hasClickAction())[0].performClick()
         compose.openCalendarDay(realToday().dayOfMonth)
         waitFor("Push")
         compose.onAllNodes(hasText("Push"))[0].performClick()

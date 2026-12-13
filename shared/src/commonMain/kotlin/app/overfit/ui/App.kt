@@ -53,6 +53,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -1573,23 +1574,23 @@ private fun TabBar(screenTab: Tab, isCurrent: Boolean, switch: TabSwitch, onSele
             tabs.forEach { tab ->
                 val active = tab == current
                 // White under the marker, grey away from it. Read while drawing: the bar does not recompose while the
-                // marker slides, only the icons and labels redraw.
+                // marker slides, only the icons redraw.
                 val tint = remember(tab, c) {
                     { lerp(c.muted, c.foreground, (1f - kotlin.math.abs(position() - slot(tab))).coerceIn(0f, 1f)) }
                 }
-                Column(
+                // Icons only, no label underneath (owner 13.12.); the name stays for screen readers.
+                val label = tab.label(strings)
+                Box(
                     Modifier
                         .weight(1f)
-                        .semantics { selected = active }
+                        .semantics { selected = active; contentDescription = label }
                         .testTag("tab:${tab.name}")
                         .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(tab, slot(tab)) }
-                        // Padding inside the clickable: the whole 60 dp column is the target, not just icon + label (44 dp).
-                        .padding(vertical = Space.s),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        // Padding inside the clickable: the whole 56 dp box is the target, not just the 24 dp icon.
+                        .padding(vertical = Space.m),
+                    contentAlignment = Alignment.Center,
                 ) {
                     LineIcon(tab.icon, color = tint)
-                    Spacer(Modifier.height(2.dp))
-                    BasicText(tab.label(strings), style = Theme.type.caption, color = tint)
                 }
             }
         }

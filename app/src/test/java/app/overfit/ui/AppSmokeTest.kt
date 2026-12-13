@@ -1,5 +1,6 @@
 package app.overfit.ui
 
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -114,7 +115,7 @@ class AppSmokeTest {
         compose.onAllNodes(hasClickAction() and hasTestTag("tab:HISTORY")).assertCountEquals(0)
         // Exercises are no tab anymore: four tabs, the catalogue opens from the Training tab
         compose.onAllNodes(hasText("Übungen") and hasClickAction()).assertCountEquals(0)
-        compose.onNode(hasText("Workouts") and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription("Workouts") and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("Übungen").performClick()
         compose.onNodeWithText("Eigene Übung").assertIsDisplayed()
         compose.onNodeWithContentDescription("Zurück").performClick()
@@ -141,8 +142,8 @@ class AppSmokeTest {
         compose.onNodeWithText("English").performScrollTo().performClick()
         // Page title and tab both say "Profile" now (one word per tab, same on the page).
         compose.onNodeWithText("ABOUT YOU").assertExists()
-        compose.onNode(hasText("Profile") and hasClickAction()).assertIsDisplayed()
-        compose.onNode(hasText("Workouts") and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription("Profile") and hasClickAction()).assertIsDisplayed()
+        compose.onNode(hasContentDescription("Workouts") and hasClickAction()).performClick()
         compose.onNodeWithContentDescription("New workout").assertIsDisplayed()
     }
 

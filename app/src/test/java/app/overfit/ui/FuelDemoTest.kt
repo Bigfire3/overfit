@@ -62,7 +62,7 @@ class FuelDemoTest {
                 ),
             )
         }
-        compose.onNodeWithText("Profil").performClick()
+        compose.onNode(androidx.compose.ui.test.hasTestTag("tab:PROFILE")).performClick() // icons only, no label
         // "startet bald" is also the state of the AI chat connections in the coach settings: open the credit row by its label.
         compose.onNodeWithText("Guthaben", useUnmergedTree = true).performScrollTo().performClick()
 
