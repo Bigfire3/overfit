@@ -112,7 +112,7 @@ class MinimizeWorkoutTest {
 
         // Browse all main screens: the bar stays
         for (tab in listOf("Kalender", "Profil", "Workouts")) {
-            compose.onNode(hasText(tab) and hasClickAction()).performClick()
+            compose.onNode(hasContentDescription(tab) and hasClickAction()).performClick()
             waitForDescription("Training öffnen")
         }
 

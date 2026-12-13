@@ -140,7 +140,7 @@ class DayWithOverfitTest {
     }
     private fun tab(name: String) {
         // Tabs by role: the Training tab also has a "Coach" row.
-        val tabNode = hasText(name, substring = false) and hasClickAction() and
+        val tabNode = hasContentDescription(name, substring = false) and hasClickAction() and
             androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)
         // Sub-screens hide the tab bar: step back until it is there (screens settle asynchronously).
         repeat(4) {

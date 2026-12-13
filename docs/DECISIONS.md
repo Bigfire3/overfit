@@ -2102,3 +2102,9 @@ jetzt hilf mir mal hier und die KI dann wirklich was ändern kann am Workout.“
   kürzer; vorher landete die Woche 16 dp zu tief und „Heute“ blieb stehen), ein Finger auf dem Raster beendet sie
   sofort. Ob sie gelaufen ist, wird mit der Scrollposition gespeichert (`rememberSaveable`): zurück vom Tag oder aus
   einem anderen Tab springt nichts gegen die Position des Nutzers.
+
+## Tab-Leiste nur mit Icons (13.12.)
+- **Fabian (13.12.):** „Unten unter den Icons soll kein Text stehen, sondern nur die Icons.“ Die Beschriftung fällt weg;
+  der Tab-Name ist die `contentDescription` des Tabs (Screenreader sagen weiter „Kalender, Tab, ausgewählt“). Die Tippfläche
+  bleibt die ganze Tab-Box (Innenabstand `Space.m` → 56 dp hoch, ≥ `TouchTarget.min`), die graue Pille wächst mit.
+  Tests suchen Tabs jetzt über ihre Beschreibung bzw. `tab:…`-Tag statt über den Text.

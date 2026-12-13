@@ -1,6 +1,7 @@
 package app.overfit.ui
 
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnySibling
@@ -104,7 +105,8 @@ class LastTimeAndRenameTest {
             data.importer.addSamples()
             val push = data.templates.templates.first().first { it.name == "Push" }
             val template = data.templates.get(push.id)!!
-            var w = Workout.fromTemplate(template, System.currentTimeMillis() - 3_600_000, id = "past")
+            // An hour ago, but still today: the calendar day opened below is today (failed at 00:35 on 13.12.).
+            var w = Workout.fromTemplate(template, startEarlierToday(), id = "past")
             val sets = w.exercises[0].sets
             w = w.setValues(sets[0].id, SetValues(62.5, 8)).completeSet(sets[0].id, w.startedAt + 60_000)
             w = w.setValues(sets[1].id, SetValues(65.0, 6)).completeSet(sets[1].id, w.startedAt + 120_000)
@@ -137,7 +139,7 @@ class LastTimeAndRenameTest {
         compose.waitForTrainingTab()
 
         // 2. Calendar → day → training: tap the name, rename, save.
-        compose.onAllNodes(hasText("Kalender") and hasClickAction())[0].performClick()
+        compose.onAllNodes(hasContentDescription("Kalender") and hasClickAction())[0].performClick()
         compose.openCalendarDay(realToday().dayOfMonth)
         waitFor("Push")
         compose.onAllNodes(hasText("Push"))[0].performClick()
