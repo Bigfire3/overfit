@@ -1,6 +1,5 @@
 package app.overfit.ui
 
-import kotlinx.datetime.atStartOfDayIn
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.captureToImage
@@ -106,11 +105,8 @@ class LastTimeAndRenameTest {
             data.importer.addSamples()
             val push = data.templates.templates.first().first { it.name == "Push" }
             val template = data.templates.get(push.id)!!
-            // An hour ago, but never before today's midnight: shortly after midnight "an hour ago" was yesterday, and
-            // the calendar day opened below (today) had no training.
-            val midnight = realToday().atStartOfDayIn(kotlinx.datetime.TimeZone.currentSystemDefault()).toEpochMilliseconds()
-            val start = maxOf(System.currentTimeMillis() - 3_600_000, midnight + 60_000)
-            var w = Workout.fromTemplate(template, start, id = "past")
+            // An hour ago, but still today: the calendar day opened below is today (failed at 00:35 on 13.12.).
+            var w = Workout.fromTemplate(template, startEarlierToday(), id = "past")
             val sets = w.exercises[0].sets
             w = w.setValues(sets[0].id, SetValues(62.5, 8)).completeSet(sets[0].id, w.startedAt + 60_000)
             w = w.setValues(sets[1].id, SetValues(65.0, 6)).completeSet(sets[1].id, w.startedAt + 120_000)

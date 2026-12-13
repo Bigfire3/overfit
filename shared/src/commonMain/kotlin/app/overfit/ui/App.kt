@@ -4,7 +4,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Stable
 import androidx.navigation.NavBackStackEntry
 import androidx.compose.ui.layout.layout
